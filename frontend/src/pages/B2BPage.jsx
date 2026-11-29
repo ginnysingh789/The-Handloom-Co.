@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { getWhatsAppLink, getContactEmail } from '../utils/contactConfig';
+import { useCurrency } from '../context/CurrencyContext';
 
 export default function B2BPage() {
+  const { formatPrice } = useCurrency();
   const services = [
     {
       icon: 'local_shipping',
@@ -44,8 +46,8 @@ export default function B2BPage() {
       title: 'Custom Branding — Your Identity, Our Product',
       desc: 'We offer on-product customer branding to help your products carry your identity.',
       items: [
-        'Standard branding fee: US$200 per style',
-        'Free branding on orders ≥ US$10,000',
+        `Standard branding fee: ${formatPrice(200)} per style`,
+        `Free branding on orders ≥ ${formatPrice(10000)}`,
         'Options include woven labels, custom tags, or subtle corner-branding',
       ],
       benefit: 'Branded product presence with transparent pricing and volume incentives.',
@@ -54,7 +56,7 @@ export default function B2BPage() {
 
   const quickTerms = [
     { label: 'Factory Lead Time', value: '15–90 days from advance payment' },
-    { label: 'Branding Fee', value: 'US$200/style (waived for orders ≥ US$10,000)' },
+    { label: 'Branding Fee', value: `${formatPrice(200)}/style (waived for orders ≥ ${formatPrice(10000)})` },
     { label: 'Payment Terms', value: '50% advance / 50% on arrival at port (B/L)' },
     { label: 'Inspections', value: 'Third-party inspection welcome at factory or pre-shipment' },
     { label: 'MOQ & Packaging', value: 'Available per SKU on request' },
@@ -63,9 +65,9 @@ export default function B2BPage() {
   return (
     <div className="bg-background-light text-slate-900 font-display antialiased">
       {/* Hero */}
-      <section className="relative w-full min-h-[70vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden">
+      <section className="relative w-full min-h-[100dvh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background-light z-10"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/60 z-10"></div>
           <img
             src="https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955288/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_26.jpg"
             alt="Luxury interior with handcrafted rugs"

@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 138 50% 98%;
+    --foreground: 141 35% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 141 35% 8%;
+    --muted: 140 25% 94%;
+    --muted-foreground: 141 12% 40%;
+    --accent: 140 35% 93%;
+    --accent-foreground: 141 35% 10%;
+    --border: 140 25% 88%;
+    --ring: 140 85% 40%;
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -39,22 +52,18 @@
   }
 }
 
-/* Custom scrollbar */
+/* Hide scrollbars globally while preserving scrolling */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f8fcf9;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #0fbd49;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #0A2E18;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Hide scrollbar for thumbnails */

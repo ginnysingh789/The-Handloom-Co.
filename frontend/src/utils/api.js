@@ -20,23 +20,73 @@ async function fetchApi(endpoint, options = {}) {
   }
 }
 
+async function fetchApiDetailed(endpoint, options = {}) {
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const serverMsg = data?.error || data?.message || (res.status >= 502 ? 'Backend server unreachable (proxy error).' : res.statusText || 'Request failed');
+      return { ok: false, status: res.status, error: `HTTP ${res.status}: ${serverMsg}` };
+    }
+    return { ok: true, status: res.status, data };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      error: `Network error: Cannot reach backend server (${err.message}).`,
+    };
+  }
+}
+
 export const api = {
   // Products
   getProducts: (params = '') => fetchApi(`/products${params ? '?' + params : ''}`),
   searchProducts: (query) => fetchApi(`/products?search=${encodeURIComponent(query)}`),
   getProductBySlug: (slug) => fetchApi(`/products/slug/${slug}`),
   getProductById: (id) => fetchApi(`/products/${id}`),
-  createProduct: (data) => fetchApi('/products', {
+  createProduct: (data) => fetchApiDetailed('/products', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
     body: JSON.stringify(data),
   }),
-  updateProduct: (id, data) => fetchApi(`/products/${id}`, {
+  updateProduct: (id, data) => fetchApiDetailed(`/products/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
     body: JSON.stringify(data),
   }),
   deleteProduct: (id) => fetchApi(`/products/${id}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+  }),
+  applyBulkDiscount: (data) => fetchApi('/products/discount/bulk', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+    body: JSON.stringify(data),
+  }),
+
+  // Coupons (admin)
+  getCoupons: () => fetchApi('/coupons', {
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+  }),
+  createCoupon: (data) => fetchApi('/coupons', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+    body: JSON.stringify(data),
+  }),
+  toggleCoupon: (id) => fetchApi(`/coupons/${id}/toggle`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+  }),
+  deleteCoupon: (id) => fetchApi(`/coupons/${id}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
   }),
@@ -143,6 +193,19 @@ export const api = {
   }),
   deleteWhatsAppNumber: (id) => fetchApi(`/whatsapp-numbers/${id}`, {
     method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+  }),
+
+  // Analytics
+  trackVisit: (path, visitorId) => {
+    fetch(`${API_BASE}/analytics/visit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, visitorId }),
+      keepalive: true,
+    }).catch(() => {});
+  },
+  getAnalytics: (days = 30) => fetchApi(`/analytics/stats?days=${days}`, {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
   }),
 };

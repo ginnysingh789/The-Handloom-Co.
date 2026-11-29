@@ -26,6 +26,7 @@ const productSchema = new mongoose.Schema(
     longDescription: { type: String },
     basePrice: { type: Number, required: true },
     originalPrice: { type: Number },
+    discountPercent: { type: Number, default: 0, min: 0, max: 90 },
     currency: { type: String, default: '$' },
     category: { type: String, required: true },
     collection: { type: String },

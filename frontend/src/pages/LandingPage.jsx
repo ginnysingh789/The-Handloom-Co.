@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { api, formatPrice } from '../utils/api';
+import { ArrowRight, Heart } from 'lucide-react';
+import { api } from '../utils/api';
 import { staticProducts, staticCollections } from '../data/products';
 import { useCart } from '../context/CartContext';
+import { useCurrency } from '../context/CurrencyContext';
+import { InfiniteSlider } from '@/components/ui/logo-marquee';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -17,8 +20,14 @@ const collectionCards = [
 ];
 
 export default function LandingPage() {
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState(staticProducts);
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState(() => searchParams.get('category') || 'All');
+
+  useEffect(() => {
+    const cat = searchParams.get('category');
+    if (cat) setActiveFilter(cat);
+  }, [searchParams]);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [reviews, setReviews] = useState([]);
@@ -26,12 +35,18 @@ export default function LandingPage() {
   const [reviewForm, setReviewForm] = useState({ name: '', role: '', text: '', rating: 5 });
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
-  const { addToCart } = useCart();
+  const { cart, addToCart, removeItem } = useCart();
+  const { formatPrice } = useCurrency();
   const navigate = useNavigate();
 
   const handleQuickAdd = (e, product) => {
     e.preventDefault();
     e.stopPropagation();
+    const existing = cart.items?.find((item) => item.productId === product._id);
+    if (existing) {
+      removeItem(existing._id);
+      return;
+    }
     const variant = product.variants?.[0];
     const size = variant?.sizes?.[0];
     const productImage = variant?.color?.images?.[0] || product?.images?.[0] || '';
@@ -83,7 +98,7 @@ export default function LandingPage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center justify-center overflow-hidden">
+      <section className="relative min-h-[100dvh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/20 to-black/60 z-10"></div>
           <img
@@ -92,7 +107,7 @@ export default function LandingPage() {
             className="w-full h-full object-cover object-center"
           />
         </div>
-        <div className="relative z-20 text-center max-w-4xl px-5 sm:px-4 fade-in-up">
+        <div className="relative z-20 text-center max-w-4xl px-5 sm:px-6 pt-24 pb-12 sm:pt-20 sm:pb-8 fade-in-up">
           <span className="inline-block py-1 px-3 border border-white/30 rounded-full text-xs font-medium tracking-[0.2em] uppercase text-white mb-6 bg-white/10 backdrop-blur-sm">
             Hand-Knotted Artistry
           </span>
@@ -124,62 +139,77 @@ export default function LandingPage() {
 
 
       {/* Eco-Friendly Commitment Banner */}
-      <section className="py-10 sm:py-16 bg-gradient-to-r from-[#e8f5e9] via-[#f1f8f2] to-[#e8f5e9]">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row items-center gap-6 sm:gap-10">
-            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/15 flex items-center justify-center">
-                <span className="material-symbols-outlined text-2xl sm:text-3xl text-primary">eco</span>
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">Eco-Friendly & Sustainable</h3>
-                <p className="text-xs sm:text-sm text-slate-500">Certified responsible craftsmanship</p>
-              </div>
-            </div>
-            <div className="hidden md:block w-px h-12 bg-primary/20"></div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 flex-1 w-full">
-              {[
-                { icon: 'compost', label: 'Natural Dyes', sub: 'Plant-based colors' },
-                { icon: 'water_drop', label: 'Low Water', sub: '60% less water used' },
-                { icon: 'volunteer_activism', label: 'Fair Trade', sub: 'Ethically sourced' },
-                { icon: 'recycling', label: 'Zero Waste', sub: 'Recycled packaging' },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3 group cursor-default">
-                  <div className="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                    <span className="material-symbols-outlined text-lg text-primary">{item.icon}</span>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">{item.label}</p>
-                    <p className="text-[11px] text-slate-500">{item.sub}</p>
-                  </div>
+      <section className="py-10 sm:py-14 bg-gradient-to-r from-[#e8f5e9] via-[#f1f8f2] to-[#e8f5e9]">
+        <div className="w-full px-3 sm:px-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+          <InfiniteSlider gap={96} duration={38} durationOnHover={80}>
+            {[
+              { icon: 'eco', label: 'Eco-Friendly & Sustainable', sub: 'Certified responsible craftsmanship' },
+              { icon: 'compost', label: 'Natural Dyes', sub: 'Plant-based colors' },
+              { icon: 'water_drop', label: 'Low Water', sub: '60% less water used' },
+              { icon: 'volunteer_activism', label: 'Fair Trade', sub: 'Ethically sourced' },
+              { icon: 'recycling', label: 'Zero Waste', sub: 'Recycled packaging' },
+            ].map((item, i) => (
+              <div key={i} className="flex items-center gap-3.5 sm:gap-4 shrink-0 group cursor-default py-1">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0 group-hover:bg-primary/10 transition-colors">
+                  <span className="material-symbols-outlined text-2xl sm:text-3xl text-primary">{item.icon}</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div>
+                  <p className="text-base sm:text-lg font-bold text-slate-900 whitespace-nowrap leading-snug">{item.label}</p>
+                  <p className="text-xs sm:text-sm text-slate-500 whitespace-nowrap">{item.sub}</p>
+                </div>
+              </div>
+            ))}
+          </InfiniteSlider>
         </div>
       </section>
 
       {/* Curated Collections (Triptych) */}
-      <section id="collections" className="py-24 md:py-32 bg-background-light">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+      <section id="collections" className="scroll-mt-20 overflow-x-hidden py-14 sm:py-20 md:py-28 bg-[#FAF6EF]">
+       <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 border-b border-[#E7DFD3] pb-8 sm:pb-10 mb-10 sm:mb-14">
             <div>
-              <h2 className="text-3xl md:text-5xl font-light text-slate-900 mb-4">Curated Collections</h2>
-              <div className="h-1 w-20 bg-primary"></div>
+              <h2 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-light tracking-[-0.01em] text-[#1C1917] leading-none">
+                Curated Collections
+              </h2>
+              <div className="mt-4 sm:mt-5 h-[1.5px] w-14 bg-[#6B755E]" />
             </div>
-            <p className="text-slate-600 max-w-md text-lg leading-relaxed">
+            <p className="text-[#6B655C] max-w-[400px] text-sm sm:text-[15px] leading-relaxed font-light">
               Explore our distinct aesthetic categories, each telling a unique story of texture, color, and tradition.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 h-auto md:h-[600px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-7">
             {collectionCards.map((card, i) => (
-              <Link key={i} to={`/product/${products[i]?.slug || products[0]?.slug}`} className="group relative h-[350px] sm:h-[500px] md:h-full overflow-hidden rounded-lg cursor-pointer">
-                <img src={card.img} alt={card.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity"></div>
-                <div className="absolute bottom-0 left-0 p-5 sm:p-8 md:p-10 transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                  <span className="text-primary text-xs font-bold tracking-widest uppercase mb-2 block">{card.label}</span>
-                  <h3 className="text-3xl font-medium text-white mb-2">{card.title}</h3>
-                  <p className="text-white/70 font-light text-sm max-w-[240px] opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">{card.desc}</p>
+              <Link
+                key={i}
+                to={`/product/${products[i]?.slug || products[0]?.slug}`}
+                className="group relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#F4EEE4] cursor-pointer"
+              >
+                <img
+                  src={card.img}
+                  alt={card.title}
+                  className="absolute inset-0 w-full h-full object-cover object-top scale-[1.22] transition-transform duration-300 ease-out group-hover:scale-[1.26]"
+                />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(to top, rgba(20, 18, 16, 0.92) 0%, rgba(20, 18, 16, 0.62) 38%, rgba(20, 18, 16, 0.14) 68%, transparent 100%)',
+                  }}
+                />
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 lg:p-9 flex flex-col justify-end">
+                  <span className="text-[#C8D1BA] text-[11px] font-medium tracking-[0.22em] uppercase mb-1.5 sm:mb-2 block">
+                    {card.label}
+                  </span>
+                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-[36px] font-light text-white tracking-wide leading-tight mb-2 sm:mb-2.5">
+                    {card.title}
+                  </h3>
+                  <p className="text-[#F4EEE4]/85 font-light text-[13px] sm:text-[13.5px] leading-relaxed max-w-[270px] mb-4 sm:mb-6">
+                    {card.desc}
+                  </p>
+                  <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[#C8D1BA] group-hover:text-white transition-colors duration-300">
+                    Explore Collection
+                    <ArrowRight className="size-3.5 transition-transform duration-300 ease-out group-hover:translate-x-1" />
+                  </span>
                 </div>
               </Link>
             ))}
@@ -188,23 +218,23 @@ export default function LandingPage() {
       </section>
 
       {/* Product Grid */}
-      <section className="py-24 bg-white">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex items-center justify-between mb-8 sm:mb-12">
+      <section className="py-14 sm:py-20 lg:py-24 bg-white">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
+          <div className="flex items-center justify-between mb-6 sm:mb-10">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-light text-slate-900">New Arrivals</h2>
-            <Link to="/" className="group flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
+            <Link to="/shop" className="group flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
               View All
               <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">arrow_forward</span>
             </Link>
           </div>
 
           {/* Category Filters */}
-          <div className="flex flex-wrap gap-2 mb-10">
+          <div className="flex flex-wrap gap-2 mb-8 sm:mb-10">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveFilter(cat)}
-                className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 ${
                   activeFilter === cat
                     ? 'bg-primary text-white shadow-md'
                     : 'bg-[#e7f3eb] text-[#0d1b12] hover:bg-primary/20'
@@ -215,7 +245,7 @@ export default function LandingPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-8 sm:gap-y-12">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-7 sm:gap-y-12">
             {filtered.map((product, i) => (
               <motion.div
                 key={product._id || i}
@@ -224,15 +254,15 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.5, delay: i * 0.08 } } }}
               >
-                <Link to={`/product/${product.slug}`} className="group">
+                <Link to={`/product/${product.slug}`} className="group block">
                   <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-slate-100 mb-2 sm:mb-4">
                     {product.isBestseller && (
-                      <span className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded text-slate-900">
+                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-white/90 backdrop-blur text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-900">
                         Best Seller
                       </span>
                     )}
                     {product.isNewArrival && (
-                      <span className="absolute top-3 left-3 z-10 bg-primary text-white backdrop-blur text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded">
+                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-primary text-white backdrop-blur text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
                         New
                       </span>
                     )}
@@ -241,15 +271,32 @@ export default function LandingPage() {
                       alt={product.name}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                    <button
-                      onClick={(e) => handleQuickAdd(e, product)}
-                      className="absolute bottom-4 right-4 bg-white text-slate-900 p-3 rounded-full shadow-lg opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 hover:bg-primary hover:text-white z-10"
-                    >
-                      <span className="material-symbols-outlined text-xl">favorite</span>
-                    </button>
+                    {(() => {
+                      const isWishlisted = cart.items?.some((item) => item.productId === product._id);
+                      return (
+                        <button
+                          type="button"
+                          onClick={(e) => handleQuickAdd(e, product)}
+                          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+                          aria-pressed={isWishlisted}
+                          className={`absolute bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-3.5 h-9 sm:h-10 flex items-center justify-center gap-1.5 rounded-full border shadow-md transition-all duration-300 z-10 ${
+                            isWishlisted
+                              ? 'px-3 bg-primary text-white border-primary opacity-100 translate-y-0'
+                              : 'w-9 sm:w-10 bg-white/95 border-black/5 text-slate-900 opacity-100 translate-y-0 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-primary hover:text-white hover:border-primary'
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 shrink-0 ${isWishlisted ? 'fill-current' : 'stroke-[1.75]'}`} />
+                          {isWishlisted && (
+                            <span className="text-[11px] sm:text-xs font-semibold whitespace-nowrap">
+                              Added to Wishlist
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
                     {/* Eco badge */}
-                    <span className="absolute top-3 right-3 z-10 bg-primary/90 backdrop-blur text-white text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">eco</span> Eco
+                    <span className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 bg-primary/90 backdrop-blur text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded flex items-center gap-0.5 sm:gap-1">
+                      <span className="material-symbols-outlined text-[11px] sm:text-xs">eco</span> Eco
                     </span>
                   </div>
                   <div>
@@ -270,7 +317,7 @@ export default function LandingPage() {
       </section>
 
       {/* Customize Section */}
-      <section className="relative py-24 md:py-32 bg-[#0A2E18] text-white overflow-hidden">
+      <section className="relative py-16 sm:py-24 md:py-28 bg-[#0A2E18] text-white overflow-hidden">
         <div className="absolute top-0 right-0 w-1/3 h-full opacity-10 pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
             <pattern id="pattern-circles" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -279,36 +326,36 @@ export default function LandingPage() {
             <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-circles)" />
           </svg>
         </div>
-        <div className="max-w-[1400px] mx-auto px-6 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 relative z-10">
+          <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
             <div className="w-full lg:w-1/2">
-              <span className="text-primary font-bold tracking-[0.2em] uppercase text-sm mb-4 block">Customization Service</span>
-              <h2 className="text-3xl sm:text-4xl md:text-6xl font-light mb-6 sm:mb-8 leading-tight">
+              <span className="text-primary font-bold tracking-[0.2em] uppercase text-xs sm:text-sm mb-3 sm:mb-4 block">Customization Service</span>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-light mb-6 sm:mb-8 leading-tight">
                 Designed by You, <br />
                 <span className="italic text-white/80 font-serif">Crafted by Masters.</span>
               </h2>
-              <div className="space-y-8">
-                <div className="flex gap-6">
-                  <div className="w-12 h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
+              <div className="space-y-6 sm:space-y-8">
+                <div className="flex gap-4 sm:gap-6">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
                     <span className="material-symbols-outlined">palette</span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-medium mb-2">Color Match</h4>
-                    <p className="text-white/60 font-light leading-relaxed">Choose from over 2,000 distinct wool and silk dyes to perfectly match your interior palette.</p>
+                    <h4 className="text-lg sm:text-xl font-medium mb-1.5 sm:mb-2">Color Match</h4>
+                    <p className="text-white/60 font-light text-sm sm:text-base leading-relaxed">Choose from over 2,000 distinct wool and silk dyes to perfectly match your interior palette.</p>
                   </div>
                 </div>
-                <div className="flex gap-6">
-                  <div className="w-12 h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
+                <div className="flex gap-4 sm:gap-6">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
                     <span className="material-symbols-outlined">straighten</span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-medium mb-2">Perfect Sizing</h4>
-                    <p className="text-white/60 font-light leading-relaxed">Whether it's a grand hallway or a cozy nook, we loom specifically to your dimensions.</p>
+                    <h4 className="text-lg sm:text-xl font-medium mb-1.5 sm:mb-2">Perfect Sizing</h4>
+                    <p className="text-white/60 font-light text-sm sm:text-base leading-relaxed">Whether it's a grand hallway or a cozy nook, we loom specifically to your dimensions.</p>
                   </div>
                 </div>
               </div>
-              <div className="mt-12">
-                <Link to="/customize" className="bg-white text-[#0A2E18] hover:bg-primary hover:text-white px-8 py-4 rounded-lg font-bold tracking-wide transition-colors duration-300 uppercase text-sm inline-block">
+              <div className="mt-8 sm:mt-12">
+                <Link to="/customize" className="bg-white text-[#0A2E18] hover:bg-primary hover:text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-lg font-bold tracking-wide transition-colors duration-300 uppercase text-xs sm:text-sm inline-block">
                   Consult a Designer
                 </Link>
               </div>
@@ -321,7 +368,7 @@ export default function LandingPage() {
                   className="w-full h-auto object-cover"
                 />
               </div>
-              <div className="absolute top-6 -right-6 w-full h-full border border-primary/30 rounded-lg -z-0 hidden md:block"></div>
+              <div className="absolute top-6 -right-6 w-full h-full border border-primary/30 rounded-lg -z-0 hidden lg:block"></div>
             </div>
           </div>
         </div>
@@ -329,7 +376,7 @@ export default function LandingPage() {
 
       {/* Editorial / Journal Teaser */}
       <section className="py-16 sm:py-24 bg-background-light">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5">
           <div className="flex items-center justify-between mb-10 sm:mb-16">
             <h2 className="text-2xl sm:text-3xl font-light text-slate-900">From The Journal</h2>
             <Link to="/journal" className="group flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
@@ -360,16 +407,16 @@ export default function LandingPage() {
       </section>
 
       {/* Sustainability Section */}
-      <section className="py-24 md:py-32 bg-white overflow-hidden">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
+      <section className="py-16 sm:py-24 md:py-28 bg-white overflow-hidden">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
+          <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
             {/* Image side */}
-            <div className="w-full lg:w-1/2 relative">
+            <div className="w-full lg:w-1/2 relative mb-2 lg:mb-0">
               <div className="rounded-2xl overflow-hidden shadow-2xl">
                 <img
                   src="https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955264/world-weave-rugs/1771942957062-53dbacff-5eb4-4d4c-a081-0bb0c5a3a3e4_1.jpg"
                   alt="Artisan using natural dyes"
-                  className="w-full h-[400px] lg:h-[500px] object-cover"
+                  className="w-full h-[280px] sm:h-[380px] lg:h-[500px] object-cover"
                 />
               </div>
               {/* Floating stat card */}
@@ -378,14 +425,14 @@ export default function LandingPage() {
                 whileInView="visible"
                 viewport={{ once: true }}
                 variants={fadeUp}
-                className="absolute -bottom-6 right-2 sm:-right-4 md:right-6 bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-5 w-48 sm:w-56"
+                className="absolute bottom-3 right-3 sm:-bottom-5 sm:right-4 bg-white rounded-xl shadow-xl border border-gray-100 p-3.5 sm:p-5 w-44 sm:w-56"
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-primary">forest</span>
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-primary text-lg sm:text-2xl">forest</span>
                   </div>
                   <div>
-                    <p className="text-2xl font-bold text-slate-900">12,000+</p>
+                    <p className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">12,000+</p>
                     <p className="text-[11px] text-slate-500">Trees planted this year</p>
                   </div>
                 </div>

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../context/CartContext';
-import { api, formatPrice } from '../../utils/api';
+import { useCurrency } from '../../context/CurrencyContext';
+import { api } from '../../utils/api';
 import { getCachedSettings } from '../../utils/contactConfig';
 
 export default function CartDrawer() {
   const { cart, isCartOpen, setIsCartOpen, updateQuantity, removeItem } = useCart();
+  const { formatPrice } = useCurrency();
   const [waNumbers, setWaNumbers] = useState([]);
 
   useEffect(() => {

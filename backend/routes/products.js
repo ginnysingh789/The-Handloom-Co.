@@ -47,6 +47,50 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
+// PUT bulk apply/remove discount across all products or a category/subset (admin)
+router.put('/discount/bulk', requireAuth, async (req, res) => {
+  try {
+    const pct = Number(req.body.discountPercent);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 90) {
+      return res.status(400).json({ error: 'Discount percentage must be between 0 and 90.' });
+    }
+
+    const filter = {};
+    if (req.body.category && req.body.category !== 'All') {
+      filter.category = req.body.category;
+    }
+    if (Array.isArray(req.body.productIds) && req.body.productIds.length > 0) {
+      filter._id = { $in: req.body.productIds };
+    }
+
+    const products = await Product.find(filter);
+    const ops = products.map((p) => {
+      const msrp = p.originalPrice && p.originalPrice > p.basePrice ? p.originalPrice : p.basePrice;
+      const newBase = pct > 0 ? Math.max(1, Math.round(msrp * (1 - pct / 100))) : msrp;
+      return {
+        updateOne: {
+          filter: { _id: p._id },
+          update: {
+            $set: {
+              originalPrice: msrp,
+              basePrice: newBase,
+              discountPercent: pct,
+            },
+          },
+        },
+      };
+    });
+
+    if (ops.length > 0) {
+      await Product.bulkWrite(ops);
+    }
+
+    res.json({ success: true, modifiedCount: ops.length, discountPercent: pct });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // PUT update a product by ID (admin)
 router.put('/:id', requireAuth, async (req, res) => {
   try {

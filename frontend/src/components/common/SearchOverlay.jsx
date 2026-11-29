@@ -1,38 +1,46 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { api, formatPrice } from '../../utils/api';
+import { motion } from 'framer-motion';
+import { Search, X } from 'lucide-react';
+import { api } from '../../utils/api';
 import { staticProducts } from '../../data/products';
+import { useCurrency } from '../../context/CurrencyContext';
 
-export default function SearchOverlay({ isOpen, onClose }) {
-  const [query, setQuery] = useState('');
+export default function SearchOverlay({ isOpen, query, onQueryChange, onClose }) {
+  const { formatPrice } = useCurrency();
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef(null);
   const panelRef = useRef(null);
   const debounceRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) setTimeout(() => inputRef.current?.focus(), 100);
-    if (!isOpen) { setQuery(''); setResults([]); }
+    if (!isOpen) setResults([]);
   }, [isOpen]);
 
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return; }
+    if (!query.trim()) {
+      setResults([]);
+      return;
+    }
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       setLoading(true);
       try {
         // Always search static data
         const q = query.toLowerCase();
-        const staticResults = staticProducts.filter((p) =>
-          p.name.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q) ||
-          p.collection?.toLowerCase().includes(q) || p.material?.toLowerCase().includes(q) ||
-          (p.tags || []).some((t) => t.toLowerCase().includes(q))
-        ).map((p) => ({
-          ...p,
-          images: p.images || p.variants?.[0]?.color?.images || []
-        }));
+        const staticResults = staticProducts
+          .filter(
+            (p) =>
+              p.name.toLowerCase().includes(q) ||
+              p.category?.toLowerCase().includes(q) ||
+              p.collection?.toLowerCase().includes(q) ||
+              p.material?.toLowerCase().includes(q) ||
+              (p.tags || []).some((t) => t.toLowerCase().includes(q)),
+          )
+          .map((p) => ({
+            ...p,
+            images: p.images || p.variants?.[0]?.color?.images || [],
+          }));
 
         // Try API too
         const apiResults = await api.searchProducts(query);
@@ -46,14 +54,21 @@ export default function SearchOverlay({ isOpen, onClose }) {
         }
       } catch {
         const q = query.toLowerCase();
-        setResults(staticProducts.filter((p) =>
-          p.name.toLowerCase().includes(q) || p.category?.toLowerCase().includes(q) ||
-          p.collection?.toLowerCase().includes(q) || p.material?.toLowerCase().includes(q) ||
-          (p.tags || []).some((t) => t.toLowerCase().includes(q))
-        ).map((p) => ({
-          ...p,
-          images: p.images || p.variants?.[0]?.color?.images || []
-        })));
+        setResults(
+          staticProducts
+            .filter(
+              (p) =>
+                p.name.toLowerCase().includes(q) ||
+                p.category?.toLowerCase().includes(q) ||
+                p.collection?.toLowerCase().includes(q) ||
+                p.material?.toLowerCase().includes(q) ||
+                (p.tags || []).some((t) => t.toLowerCase().includes(q)),
+            )
+            .map((p) => ({
+              ...p,
+              images: p.images || p.variants?.[0]?.color?.images || [],
+            })),
+        );
       }
       setLoading(false);
     }, 250);
@@ -62,7 +77,9 @@ export default function SearchOverlay({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
@@ -76,33 +93,45 @@ export default function SearchOverlay({ isOpen, onClose }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[60] bg-black/40"
+        className="fixed inset-0 z-[55] bg-black/20 sm:bg-transparent"
         onClick={onClose}
       />
 
       {/* Dropdown panel */}
       <div
         ref={panelRef}
-        className="fixed top-[64px] sm:top-[80px] left-1/2 -translate-x-1/2 z-[70] w-[96vw] max-w-2xl bg-white rounded-b-xl sm:rounded-xl shadow-2xl border border-gray-200 overflow-hidden"
+        className="fixed top-[76px] right-4 sm:right-8 z-[60] w-[calc(100vw-2rem)] sm:w-[400px] bg-[#FAF6EF] text-[#1c1917] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.22)] border border-[#e8dfd1] overflow-hidden"
       >
-        {/* Input */}
-        <div className="flex items-center gap-3 px-5 py-3.5 border-b border-gray-100">
-          <span className="material-symbols-outlined text-xl text-primary">search</span>
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search rugs..."
-            className="flex-1 text-sm font-medium text-slate-900 placeholder:text-gray-400 outline-none bg-transparent"
-          />
-          {query && (
-            <button onClick={() => setQuery('')} className="text-gray-400 hover:text-gray-600">
-              <span className="material-symbols-outlined text-lg">close</span>
-            </button>
-          )}
-          <button onClick={onClose} className="text-[11px] font-medium text-gray-400 border border-gray-200 rounded px-2 py-1">
-            ESC
+        {/* Mobile / Tablet Search Input Bar (visible whenever header GooeyInput is hidden below xl) */}
+        <div className="xl:hidden flex items-center gap-2 px-4 py-3 border-b border-[#e8dfd1]">
+          <div className="relative flex-1 flex items-center">
+            <Search className="size-4 text-[#6b655c] absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              autoFocus
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="Search rugs, silk, Persian..."
+              className="w-full pl-9 pr-8 py-2 rounded-full bg-[#ebe4d8]/75 text-sm text-[#1c1917] placeholder:text-[#6b655c] focus:outline-none focus:ring-2 focus:ring-[#1c1917]/15"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => onQueryChange('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 p-0.5 text-[#6b655c] hover:text-[#1c1917]"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="size-9 rounded-full flex items-center justify-center text-[#1c1917] hover:bg-[#ebe4d8] transition-colors shrink-0"
+          >
+            <X className="size-4" />
           </button>
         </div>
 
@@ -111,11 +140,16 @@ export default function SearchOverlay({ isOpen, onClose }) {
           {/* Empty state — quick tags */}
           {!query.trim() && (
             <div className="px-5 py-5 text-center">
-              <p className="text-gray-400 text-xs mb-3">Quick search</p>
+              <p className="text-[#6b655c] text-xs mb-3">Quick search</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {['Persian', 'Silk', 'Wool', 'Bohemian', 'Modern', 'Jute'].map((tag) => (
-                  <button key={tag} onClick={() => setQuery(tag)}
-                    className="px-3 py-1.5 rounded-full bg-gray-50 text-xs font-medium text-gray-600 hover:bg-primary/10 hover:text-primary transition-colors">
+                  <button
+                    key={tag}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onQueryChange(tag)}
+                    className="px-3 py-1.5 rounded-full bg-[#ebe4d8]/70 text-xs font-medium text-[#1c1917] hover:bg-[#1A1613] hover:text-[#FAF6EF] transition-colors"
+                  >
                     {tag}
                   </button>
                 ))}
@@ -126,21 +160,23 @@ export default function SearchOverlay({ isOpen, onClose }) {
           {/* Loading */}
           {query.trim() && loading && (
             <div className="flex justify-center py-8">
-              <div className="w-6 h-6 border-2 border-gray-200 border-t-primary rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-[#e8dfd1] border-t-[#1A1613] rounded-full animate-spin" />
             </div>
           )}
 
           {/* No results */}
           {query.trim() && !loading && results.length === 0 && (
             <div className="text-center py-8 px-5">
-              <p className="text-gray-400 text-sm">No results for "<strong className="text-gray-600">{query}</strong>"</p>
+              <p className="text-[#6b655c] text-sm">
+                No results for "<strong className="text-[#1c1917]">{query}</strong>"
+              </p>
             </div>
           )}
 
           {/* Results list */}
           {results.length > 0 && (
-            <div className="divide-y divide-gray-50">
-              <p className="px-5 pt-3 pb-2 text-[11px] text-gray-400 font-medium uppercase tracking-wider">
+            <div className="divide-y divide-[#e8dfd1]">
+              <p className="px-5 pt-3 pb-2 text-[11px] text-[#6b655c] font-medium uppercase tracking-wider">
                 {results.length} result{results.length !== 1 ? 's' : ''}
               </p>
               {results.map((product) => (
@@ -148,9 +184,9 @@ export default function SearchOverlay({ isOpen, onClose }) {
                   key={product._id}
                   to={`/product/${product.slug}`}
                   onClick={onClose}
-                  className="flex items-center gap-4 px-5 py-3 hover:bg-gray-50 transition-colors group"
+                  className="flex items-center gap-4 px-5 py-3 hover:bg-[#EFE7DA]/80 transition-colors group"
                 >
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#ebe4d8] shrink-0">
                     <img
                       src={product.images?.[0] || product.variants?.[0]?.color?.images?.[0]}
                       alt={product.name}
@@ -158,10 +194,16 @@ export default function SearchOverlay({ isOpen, onClose }) {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm text-slate-900 group-hover:text-primary transition-colors truncate">{product.name}</h4>
-                    <p className="text-xs text-gray-400 truncate">{product.material} · {product.category}</p>
+                    <h4 className="font-semibold text-sm text-[#1c1917] group-hover:text-[#0A2E18] transition-colors truncate">
+                      {product.name}
+                    </h4>
+                    <p className="text-xs text-[#6b655c] truncate">
+                      {product.material} · {product.category}
+                    </p>
                   </div>
-                  <span className="text-sm font-semibold text-primary shrink-0">{formatPrice(product.basePrice)}</span>
+                  <span className="text-sm font-semibold text-[#0A2E18] shrink-0">
+                    {formatPrice(product.basePrice)}
+                  </span>
                 </Link>
               ))}
             </div>

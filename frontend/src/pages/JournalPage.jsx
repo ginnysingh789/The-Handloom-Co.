@@ -134,9 +134,10 @@ export default function JournalPage() {
               return (
                 <motion.div
                   key={i}
+                  id={tech.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
                   initial="hidden" whileInView="visible" viewport={{ once: true }}
                   variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.5, delay: 0.1 } } }}
-                  className={`flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-8 sm:gap-12 items-center`}
+                  className={`scroll-mt-24 flex flex-col ${isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'} gap-8 sm:gap-12 items-center`}
                 >
                   {/* Image */}
                   <div className="w-full lg:w-1/2">
