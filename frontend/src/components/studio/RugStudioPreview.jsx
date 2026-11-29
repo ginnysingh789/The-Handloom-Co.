@@ -91,13 +91,13 @@ export const RugRoomCanvas = memo(function RugRoomCanvas({
   const isRunner = shapeId === 'runner';
 
   // Render landscape-oriented rug for living room placement in front of sofa
-  const canvasW = isSymmetric ? 290 : isRunner ? 380 : Math.round(Math.min(400, Math.max(220, roomLongFt * 34)));
-  const canvasH = isSymmetric ? 290 : isRunner ? 120 : Math.round(Math.min(280, Math.max(150, roomShortFt * 30)));
+  const canvasW = isSymmetric ? 260 : isRunner ? 380 : Math.round(Math.min(360, Math.max(220, roomLongFt * 32)));
+  const canvasH = isSymmetric ? 220 : isRunner ? 110 : Math.round(Math.min(205, Math.max(125, roomShortFt * 21)));
 
-  // Percentage width of the room container so 4×6 looks compact and 9×12 fills generously
+  // Percentage width of the room container (sofa ≈ 37% of photo width) so all 4 edges stay inside the floor
   const scaleFactor = isRunner
-    ? 0.56
-    : Math.min(0.68, Math.max(0.36, (roomLongFt / 12) * 0.64));
+    ? 0.46
+    : Math.min(0.49, Math.max(0.32, 0.24 + (roomLongFt / 12) * 0.24));
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -130,17 +130,16 @@ export const RugRoomCanvas = memo(function RugRoomCanvas({
       <div
         className="absolute inset-x-0 flex justify-center pointer-events-none"
         style={{
-          top: '54.5%',
-          perspective: '380px',
-          perspectiveOrigin: '49% -18%',
+          top: '57.5%',
+          perspective: '520px',
+          perspectiveOrigin: '50% -10%',
         }}
       >
         <div
           className="relative transition-all duration-500 ease-out"
           style={{
-            width: `${Math.round(scaleFactor * 92)}%`,
-            marginLeft: '-2%',
-            transform: 'rotateX(75deg) scaleY(1.22) translateZ(0)',
+            width: `${Math.round(scaleFactor * 100)}%`,
+            transform: 'rotateX(72deg) translateZ(0)',
             transformOrigin: '50% 0%',
           }}
         >

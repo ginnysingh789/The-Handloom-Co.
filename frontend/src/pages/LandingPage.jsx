@@ -92,8 +92,15 @@ export default function LandingPage() {
     }
   };
 
-  const categories = ['All', ...new Set(products.map((p) => p.category))];
-  const filtered = activeFilter === 'All' ? products : products.filter((p) => p.category === activeFilter);
+  const MAX_NEW_ARRIVALS = 8;
+  const flaggedNewArrivals = products.filter((p) => p.isNewArrival);
+  const newArrivalPool = flaggedNewArrivals.length > 0 ? flaggedNewArrivals : products.slice(0, MAX_NEW_ARRIVALS);
+  const categories = ['All', ...new Set(newArrivalPool.map((p) => p.category).filter(Boolean))];
+  const filtered = (
+    activeFilter === 'All'
+      ? newArrivalPool
+      : newArrivalPool.filter((p) => p.category === activeFilter)
+  ).slice(0, MAX_NEW_ARRIVALS);
 
   return (
     <div>
