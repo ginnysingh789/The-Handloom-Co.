@@ -409,27 +409,30 @@ export default function Header() {
 
         {/* Right Circular Utility Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <div
-            className="hidden xl:block"
-            style={
-              isOverlay
-                ? { '--foreground': '38 44% 96%', '--background': '24 10% 10%' }
-                : { '--foreground': '38 30% 89%', '--background': '24 10% 10%' }
-            }
-          >
+          <div className="hidden xl:block">
             <GooeyInput
               key={searchKey}
+              gooey={false}
               placeholder="Search"
-              collapsedWidth={116}
+              collapsedWidth={126}
               expandedWidth={200}
               expandedOffset={46}
               value={searchQuery}
               onValueChange={setSearchQuery}
               onOpenChange={(open) => setSearchOpen(open)}
-              classNames={{
-                trigger: 'shadow-none ring-0',
-                bubbleSurface: 'shadow-none ring-0',
-              }}
+              classNames={
+                isOverlay
+                  ? {
+                      trigger: 'border border-white/25 bg-black/30 backdrop-blur-md text-white hover:bg-black/40 hover:border-white/40 shadow-none ring-0',
+                      bubbleSurface: 'border border-white/25 bg-black/30 backdrop-blur-md text-white shadow-none ring-0',
+                      input: 'text-white placeholder:text-white/75',
+                    }
+                  : {
+                      trigger: 'border border-[#e5dccb] bg-[#FAF6EF]/80 backdrop-blur-md text-[#1c1917] hover:bg-white/90 shadow-none ring-0',
+                      bubbleSurface: 'border border-[#e5dccb] bg-[#FAF6EF]/80 backdrop-blur-md text-[#1c1917] shadow-none ring-0',
+                      input: 'text-[#1c1917] placeholder:text-[#6b655c]',
+                    }
+              }
             />
           </div>
 
@@ -445,10 +448,10 @@ export default function Header() {
               }
             }}
             className={cn(
-              'xl:hidden size-9 sm:size-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0',
+              'xl:hidden size-9 sm:size-10 rounded-full border flex items-center justify-center transition-all duration-200 shrink-0',
               isOverlay
-                ? 'bg-[#FAF6EF] text-[#1c1917] hover:bg-white shadow-md hover:scale-105'
-                : 'bg-[#ebe4d8] text-[#1c1917] hover:bg-[#e2d9c9]',
+                ? 'border-white/25 bg-black/25 backdrop-blur-md text-white hover:bg-white/20 hover:border-white/40'
+                : 'border-[#e5dccb] bg-[#FAF6EF]/80 backdrop-blur-md text-[#1c1917] hover:bg-white',
             )}
             aria-label={searchOpen ? 'Close search' : 'Search carpets'}
           >
@@ -603,6 +606,7 @@ export default function Header() {
 
       <SearchOverlay
         isOpen={searchOpen}
+        isOverlay={isOverlay}
         query={searchQuery}
         onQueryChange={setSearchQuery}
         onClose={closeSearch}

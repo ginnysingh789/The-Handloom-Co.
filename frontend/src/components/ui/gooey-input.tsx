@@ -87,6 +87,8 @@ export interface GooeyInputProps {
   expandedOffset?: number;
   /** Gaussian blur amount for the gooey SVG filter */
   gooeyBlur?: number;
+  /** Disable SVG alpha-threshold filter when using translucent glass surfaces */
+  gooey?: boolean;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -102,6 +104,7 @@ export function GooeyInput({
   expandedWidth = 200,
   expandedOffset = 50,
   gooeyBlur = 5,
+  gooey = true,
   value: valueProp,
   defaultValue = "",
   onValueChange,
@@ -183,14 +186,14 @@ export function GooeyInput({
         classNames?.root,
       )}
     >
-      <GooeyFilter filterId={filterId} blur={gooeyBlur} />
+      {gooey ? <GooeyFilter filterId={filterId} blur={gooeyBlur} /> : null}
 
       <div
         className={cn(
           "relative flex h-10 items-center justify-center",
           classNames?.filterWrap,
         )}
-        style={{ filter: `url(#${filterId})` }}
+        style={gooey ? { filter: `url(#${filterId})` } : undefined}
       >
         <motion.div
           className={cn(
@@ -226,11 +229,12 @@ export function GooeyInput({
               readOnly={!isExpanded}
               placeholder={placeholder}
               className={cn(
-                "h-full min-w-0 flex-1 bg-transparent text-sm text-background outline-none",
-                isExpanded
-                  ? "placeholder:text-background/50 dark:placeholder:text-background/45"
-                  : "pointer-events-none placeholder:text-background/80 dark:placeholder:text-background/70",
-                classNames?.input,
+                "h-full min-w-0 flex-1 bg-transparent text-sm outline-none",
+                !isExpanded && "pointer-events-none",
+                classNames?.input ??
+                  (isExpanded
+                    ? "text-background placeholder:text-background/50 dark:placeholder:text-background/45"
+                    : "text-background placeholder:text-background/80 dark:placeholder:text-background/70"),
               )}
             />
           </button>
