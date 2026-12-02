@@ -1,28 +1,55 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Heart } from 'lucide-react';
+import { ArrowRight, Heart, X, Star, Send, CheckCircle2 } from 'lucide-react';
 import { api } from '../utils/api';
 import { staticProducts, staticCollections } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { InfiniteSlider } from '@/components/ui/logo-marquee';
+import TestimonialMarquee from '@/components/ui/testimonial-marquee';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
 };
 
+const heroBackgroundImages = [
+  {
+    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233255/world-weave-rugs/hero-bg-1.jpg',
+    alt: 'Bright bedroom styled with an olive textured hand-knotted rug',
+    position: 'object-[50%_75%]',
+  },
+  {
+    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233256/world-weave-rugs/hero-bg-2.jpg',
+    alt: 'Modern living room with a burgundy watercolor hand-knotted rug',
+    position: 'object-[50%_65%]',
+  },
+  {
+    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233257/world-weave-rugs/hero-bg-3.jpg',
+    alt: 'Artisan living room featuring a deep plum silk-blend rug',
+    position: 'object-[50%_70%]',
+  },
+];
+
 const collectionCards = [
-  { label: 'Modern Series', title: 'Abstract', desc: 'Fluid forms and organic shapes for the contemporary soul.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955276/world-weave-rugs/1771944039726-25070a19-06bc-4ecc-91ed-89efdec00c1aNEW__3.jpg' },
-  { label: 'Structural Balance', title: 'Geometric', desc: 'Precise patterns creating harmony and order in your living space.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955272/world-weave-rugs/1771942957062-53dbacff-5eb4-4d4c-a081-0bb0c5a3a3e4_68.jpg' },
-  { label: 'Timeless Classics', title: 'Heritage', desc: 'Honoring centuries of craftsmanship with enduring motifs.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955265/world-weave-rugs/1771942957062-53dbacff-5eb4-4d4c-a081-0bb0c5a3a3e4_19.jpg' },
+  { label: 'Modern series', title: 'Abstract', desc: 'Fluid forms and organic shapes for the contemporary soul', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/cwsdykseelawkvn1nqha.jpg' },
+  { label: 'Structural balance', title: 'Geometric', desc: 'Precise patterns creating harmony and order in your living space', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/c3enorqepjrxmgttpb17.jpg' },
+  { label: 'Timeless classics', title: 'Heritage', desc: 'Honoring centuries of craftsmanship with enduring motifs', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/ydkgszlfaaove78zmllo.jpg' },
 ];
 
 export default function LandingPage() {
   const [searchParams] = useSearchParams();
+  const [heroIndex, setHeroIndex] = useState(0);
   const [products, setProducts] = useState(staticProducts);
   const [activeFilter, setActiveFilter] = useState(() => searchParams.get('category') || 'All');
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % heroBackgroundImages.length);
+    }, 6000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const cat = searchParams.get('category');
@@ -106,13 +133,20 @@ export default function LandingPage() {
     <div>
       {/* Hero Section */}
       <section className="relative min-h-[100dvh] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/20 to-black/60 z-10"></div>
-          <img
-            src="https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955281/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_18.jpg"
-            alt="Luxury living room with a large textured hand-knotted rug"
-            className="w-full h-full object-cover object-center"
-          />
+        <div className="absolute inset-0 z-0 bg-black">
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/65 z-10"></div>
+          {heroBackgroundImages.map((item, idx) => (
+            <img
+              key={item.src}
+              src={item.src}
+              alt={item.alt}
+              decoding="async"
+              fetchPriority={idx === 0 ? 'high' : 'auto'}
+              className={`absolute inset-0 w-full h-full object-cover ${item.position} transition-opacity duration-[2000ms] ease-in-out ${
+                idx === heroIndex ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ))}
         </div>
         <div className="relative z-20 text-center max-w-4xl px-5 sm:px-6 pt-24 pb-12 sm:pt-20 sm:pb-8 fade-in-up">
           <span className="inline-block py-1 px-3 border border-white/30 rounded-full text-xs font-medium tracking-[0.2em] uppercase text-white mb-6 bg-white/10 backdrop-blur-sm">
@@ -146,7 +180,7 @@ export default function LandingPage() {
 
 
       {/* Eco-Friendly Commitment Banner */}
-      <section className="py-10 sm:py-14 bg-gradient-to-r from-[#e8f5e9] via-[#f1f8f2] to-[#e8f5e9]">
+      <section className="py-10 sm:py-14 bg-[#FAF6EF] border-b border-[#E7DFD3]">
         <div className="w-full px-3 sm:px-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
           <InfiniteSlider gap={96} duration={38} durationOnHover={80}>
             {[
@@ -171,7 +205,7 @@ export default function LandingPage() {
       </section>
 
       {/* Curated Collections (Triptych) */}
-      <section id="collections" className="scroll-mt-20 overflow-x-hidden py-14 sm:py-20 md:py-28 bg-[#FAF6EF]">
+      <section id="collections" className="scroll-mt-20 overflow-x-hidden py-14 sm:py-20 md:py-28 bg-[#FAF6EF] border-b border-[#E7DFD3]">
        <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 border-b border-[#E7DFD3] pb-8 sm:pb-10 mb-10 sm:mb-14">
             <div>
@@ -189,33 +223,30 @@ export default function LandingPage() {
               <Link
                 key={i}
                 to={`/product/${products[i]?.slug || products[0]?.slug}`}
-                className="group relative aspect-[4/5] sm:aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#F4EEE4] cursor-pointer"
+                className="group flex flex-col rounded-2xl bg-white border border-[#E7DFD3] p-3 sm:p-4 shadow-sm hover:shadow-md hover:border-[#D5C9B8] transition-[border-color,box-shadow] duration-200 ease-out cursor-pointer"
               >
-                <img
-                  src={card.img}
-                  alt={card.title}
-                  className="absolute inset-0 w-full h-full object-cover object-top scale-[1.22] transition-transform duration-300 ease-out group-hover:scale-[1.26]"
-                />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(to top, rgba(20, 18, 16, 0.92) 0%, rgba(20, 18, 16, 0.62) 38%, rgba(20, 18, 16, 0.14) 68%, transparent 100%)',
-                  }}
-                />
-                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 lg:p-9 flex flex-col justify-end">
-                  <span className="text-[#C8D1BA] text-[11px] font-medium tracking-[0.22em] uppercase mb-1.5 sm:mb-2 block">
-                    {card.label}
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl lg:text-[36px] font-light text-white tracking-wide leading-tight mb-2 sm:mb-2.5">
-                    {card.title}
-                  </h3>
-                  <p className="text-[#F4EEE4]/85 font-light text-[13px] sm:text-[13.5px] leading-relaxed max-w-[270px] mb-4 sm:mb-6">
-                    {card.desc}
-                  </p>
-                  <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-[#C8D1BA] group-hover:text-white transition-colors duration-300">
-                    Explore Collection
-                    <ArrowRight className="size-3.5 transition-transform duration-300 ease-out group-hover:translate-x-1" />
+                <div className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#F4EEE4]">
+                  <img
+                    src={card.img}
+                    alt={card.title}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <div className="pt-4 pb-1 px-1 flex flex-col flex-1 justify-between">
+                  <div>
+                    <span className="text-xs font-medium text-[#6B755E] block mb-1">
+                      {card.label}
+                    </span>
+                    <h3 className="font-serif text-2xl sm:text-[28px] font-normal text-[#1C1917] leading-tight mb-2 group-hover:text-[#6B755E] transition-colors duration-200 ease-out">
+                      {card.title}
+                    </h3>
+                    <p className="text-[#6B655C] text-sm leading-relaxed mb-4">
+                      {card.desc}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1917] group-hover:text-[#6B755E] transition-colors duration-200 ease-out pt-3 border-t border-[#F0E9DD]">
+                    Explore collection
+                    <ArrowRight className="size-4 stroke-[1.5] transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
                   </span>
                 </div>
               </Link>
@@ -225,7 +256,7 @@ export default function LandingPage() {
       </section>
 
       {/* Product Grid */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-white">
+      <section className="py-14 sm:py-20 lg:py-24 bg-[#FAF6EF]">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
           <div className="flex items-center justify-between mb-6 sm:mb-10">
             <h2 className="text-xl sm:text-2xl md:text-3xl font-light text-slate-900">New Arrivals</h2>
@@ -367,22 +398,25 @@ export default function LandingPage() {
                 </Link>
               </div>
             </div>
-            <div className="w-full lg:w-1/2 relative">
-              <div className="relative z-10 rounded-lg overflow-hidden border border-white/10 shadow-2xl">
-                <img
-                  src="https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955279/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_15.jpg"
-                  alt="Artisan hand knotting a rug on a loom"
-                  className="w-full h-auto object-cover"
-                />
+            <div className="w-full lg:w-1/2">
+              <div className="relative max-w-[600px] mx-auto lg:ml-auto">
+                <div className="relative z-10 aspect-square rounded-lg overflow-hidden border border-white/10 shadow-2xl">
+                  <img
+                    src="https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237810/world-weave-rugs/customize-showcase.jpg"
+                    alt="Custom emerald green hand-knotted rug in a cozy reading corner"
+                    decoding="async"
+                    className="w-full h-full object-cover object-center"
+                  />
+                </div>
+                <div className="absolute top-6 -right-6 w-full h-full border border-primary/30 rounded-lg -z-0 hidden lg:block"></div>
               </div>
-              <div className="absolute top-6 -right-6 w-full h-full border border-primary/30 rounded-lg -z-0 hidden lg:block"></div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Editorial / Journal Teaser */}
-      <section className="py-16 sm:py-24 bg-background-light">
+      <section className="py-16 sm:py-24 bg-[#FAF6EF] border-b border-[#E7DFD3]">
       <div className="max-w-[1600px] mx-auto px-3 sm:px-5">
           <div className="flex items-center justify-between mb-10 sm:mb-16">
             <h2 className="text-2xl sm:text-3xl font-light text-slate-900">From The Journal</h2>
@@ -393,18 +427,18 @@ export default function LandingPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {[
-              { cat: 'Craftsmanship', title: 'Handknotted Rugs: The Oldest Weaving Method', desc: 'Knotted-pile carpets have piles made from the cut ends of warp-weft knots. Each knot is tied individually by hand, creating pieces that last generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955267/world-weave-rugs/1771942957062-53dbacff-5eb4-4d4c-a081-0bb0c5a3a3e4_2.jpg' },
-              { cat: 'Interior Trends', title: 'Minimalism in 2025: Texture over Color', desc: 'Discover how leading designers are using high-pile rugs to add warmth to minimalist spaces without adding visual clutter.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955284/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_22.jpg' },
-              { cat: 'Care Guide', title: 'Preserving the Knot: Hand-knotted Rug Care', desc: 'Essential tips for maintaining the vibrancy and structural integrity of your luxury heirloom pieces for generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955286/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_24.jpg' },
+              { cat: 'Craftsmanship', title: 'Handknotted Rugs: The Oldest Weaving Method', desc: 'Knotted-pile carpets have piles made from the cut ends of warp-weft knots. Each knot is tied individually by hand, creating pieces that last generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237811/world-weave-rugs/journal-1.jpg', position: 'object-center' },
+              { cat: 'Interior Trends', title: 'Minimalism in 2025: Texture over Color', desc: 'Discover how leading designers are using high-pile rugs to add warmth to minimalist spaces without adding visual clutter.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237812/world-weave-rugs/journal-2.jpg', position: 'object-[50%_70%]' },
+              { cat: 'Care Guide', title: 'Preserving the Knot: Hand-knotted Rug Care', desc: 'Essential tips for maintaining the vibrancy and structural integrity of your luxury heirloom pieces for generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237813/world-weave-rugs/journal-3.jpg', position: 'object-[50%_35%]' },
             ].map((article, i) => (
-              <Link to="/journal" key={i} className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow">
+              <Link to="/journal" key={i} className="group bg-white rounded-xl overflow-hidden border border-slate-200 shadow-md hover:shadow-xl hover:border-slate-300 transition-all">
                 <div className="aspect-[4/3] overflow-hidden">
-                  <img src={article.img} alt={article.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  <img src={article.img} alt={article.title} decoding="async" className={`w-full h-full object-cover ${article.position} transition-transform duration-700 group-hover:scale-110`} />
                 </div>
                 <div className="p-5 sm:p-6">
                   <span className="text-primary text-xs font-bold uppercase tracking-widest mb-2 block">{article.cat}</span>
                   <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-primary transition-colors line-clamp-2">{article.title}</h3>
-                  <p className="text-slate-500 text-sm line-clamp-2 mb-3">{article.desc}</p>
+                  <p className="text-slate-600 text-sm leading-relaxed line-clamp-2 mb-3">{article.desc}</p>
                   <span className="text-xs font-bold text-primary group-hover:underline">Read More →</span>
                 </div>
               </Link>
@@ -414,16 +448,17 @@ export default function LandingPage() {
       </section>
 
       {/* Sustainability Section */}
-      <section className="py-16 sm:py-24 md:py-28 bg-white overflow-hidden">
+      <section className="py-16 sm:py-24 md:py-28 bg-[#FAF6EF] border-b border-[#E7DFD3] overflow-hidden">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
           <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
             {/* Image side */}
             <div className="w-full lg:w-1/2 relative mb-2 lg:mb-0">
-              <div className="rounded-2xl overflow-hidden shadow-2xl">
+              <div className="aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
                 <img
-                  src="https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955264/world-weave-rugs/1771942957062-53dbacff-5eb4-4d4c-a081-0bb0c5a3a3e4_1.jpg"
-                  alt="Artisan using natural dyes"
-                  className="w-full h-[280px] sm:h-[380px] lg:h-[500px] object-cover"
+                  src="https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237814/world-weave-rugs/sustainability-showcase.jpg"
+                  alt="Family relaxing together on an eco-friendly hand-knotted rug"
+                  decoding="async"
+                  className="w-full h-full object-cover object-center"
                 />
               </div>
               {/* Floating stat card */}
@@ -507,41 +542,14 @@ export default function LandingPage() {
 
       {/* Testimonials — Dynamic from DB */}
       {reviews.length > 0 && (
-        <section className="py-16 sm:py-24 bg-background-light">
+        <section className="py-16 sm:py-24 bg-[#FAF6EF]">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
             <div className="text-center mb-12 sm:mb-16">
               <span className="text-primary font-bold tracking-[0.2em] uppercase text-sm mb-3 block">Testimonials</span>
               <h2 className="text-2xl sm:text-3xl md:text-5xl font-light text-slate-900 mb-4">What Our Customers Say</h2>
               <div className="h-1 w-20 bg-primary mx-auto"></div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {reviews.slice(0, 6).map((review, i) => (
-                <motion.div
-                  key={review._id || i}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.4, delay: (i % 6) * 0.08 } } }}
-                  className="bg-white rounded-xl p-6 sm:p-8 shadow-sm hover:shadow-lg transition-shadow border border-gray-100"
-                >
-                  <div className="flex text-accent-gold mb-4">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <span key={star} className="material-symbols-outlined text-base" style={{ fontVariationSettings: star <= review.rating ? "'FILL' 1" : "'FILL' 0" }}>star</span>
-                    ))}
-                  </div>
-                  <p className="text-slate-600 text-sm leading-relaxed mb-6">"{review.text}"</p>
-                  <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="material-symbols-outlined text-primary text-lg">person</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-800">{review.name}</p>
-                      {review.role && <p className="text-xs text-slate-500">{review.role}</p>}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+            <TestimonialMarquee reviews={reviews} fadeFromClass="from-[#FAF6EF]" />
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
               <button
                 onClick={() => { setShowReviewModal(true); setReviewSubmitted(false); }}
@@ -570,89 +578,129 @@ export default function LandingPage() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
             >
-            <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto pointer-events-auto">
-              <div className="bg-[#0A2E18] px-6 py-5 text-center">
-                <h3 className="text-xl font-bold text-white">Write a Review</h3>
-                <p className="text-gray-400 text-sm mt-1">Share your experience with our products</p>
+            <div className="w-full max-w-lg bg-[#FAF6EF] rounded-2xl border border-[#E7DFD3] shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto pointer-events-auto">
+              <div className="relative bg-white px-6 sm:px-8 pt-7 pb-5 border-b border-[#E7DFD3]">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewModal(false)}
+                  aria-label="Close review modal"
+                  className="absolute top-5 right-5 size-8 rounded-full flex items-center justify-center text-[#6B655C] hover:text-[#1C1917] hover:bg-[#FAF6EF] transition-colors"
+                >
+                  <X className="size-4" />
+                </button>
+                <span className="text-[#6B755E] text-[10px] font-medium tracking-[0.22em] uppercase block mb-1.5">
+                  Customer Feedback
+                </span>
+                <h3 className="font-serif text-2xl sm:text-[28px] font-light text-[#1C1917] tracking-wide leading-tight">
+                  Write a Review
+                </h3>
+                <p className="text-[#6B655C] text-xs sm:text-sm font-light mt-1">
+                  Share your experience with our handcrafted rugs
+                </p>
               </div>
               {reviewSubmitted ? (
-                <div className="px-6 py-10 text-center">
-                  <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                    <span className="material-symbols-outlined text-3xl text-primary">check_circle</span>
+                <div className="px-6 sm:px-8 py-12 text-center bg-white">
+                  <div className="w-14 h-14 rounded-full bg-[#6B755E]/10 flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle2 className="size-7 text-[#6B755E]" />
                   </div>
-                  <h4 className="text-lg font-bold text-slate-900 mb-2">Thank You!</h4>
-                  <p className="text-sm text-slate-500 mb-6">Your review has been submitted and will appear after approval.</p>
-                  <button onClick={() => setShowReviewModal(false)} className="px-6 py-2.5 rounded-lg bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors">
+                  <h4 className="font-serif text-2xl font-light text-[#1C1917] mb-2">Thank You</h4>
+                  <p className="text-sm text-[#6B655C] font-light mb-6 max-w-xs mx-auto">
+                    Your review has been submitted and will appear after approval.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowReviewModal(false)}
+                    className="px-7 py-2.5 rounded-xl bg-[#1C1917] text-white text-xs font-medium uppercase tracking-[0.18em] hover:bg-[#6B755E] transition-colors"
+                  >
                     Close
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleReviewSubmit} className="px-6 py-6 space-y-4">
+                <form onSubmit={handleReviewSubmit} className="px-6 sm:px-8 py-6 space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Your Name *</label>
+                      <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
+                        Your Name *
+                      </label>
                       <input
                         type="text"
                         value={reviewForm.name}
                         onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
                         placeholder="e.g. Priya Sharma"
                         required
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">Your Role / Title</label>
+                      <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
+                        Your Role / Title
+                      </label>
                       <input
                         type="text"
                         value={reviewForm.role}
                         onChange={(e) => setReviewForm({ ...reviewForm, role: e.target.value })}
                         placeholder="e.g. Interior Designer"
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Your Review *</label>
+                    <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
+                      Your Review *
+                    </label>
                     <textarea
                       value={reviewForm.text}
                       onChange={(e) => setReviewForm({ ...reviewForm, text: e.target.value })}
                       placeholder="Tell us about your experience..."
                       required
                       rows={4}
-                      className="w-full px-3 py-2.5 rounded-lg border border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-sm resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm resize-none"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1">Rating *</label>
-                    <div className="flex gap-1">
+                  <div className="flex items-center justify-between rounded-xl bg-white border border-[#E7DFD3] px-4 py-3">
+                    <label className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C]">
+                      Rating *
+                    </label>
+                    <div className="flex items-center gap-1.5">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
                           onClick={() => setReviewForm({ ...reviewForm, rating: star })}
-                          className="p-0.5"
+                          aria-label={`Rate ${star} out of 5`}
+                          className="p-0.5 transition-transform hover:scale-110"
                         >
-                          <span
-                            className="material-symbols-outlined text-2xl text-accent-gold cursor-pointer"
-                            style={{ fontVariationSettings: star <= reviewForm.rating ? "'FILL' 1" : "'FILL' 0" }}
-                          >star</span>
+                          <Star
+                            className={`size-5 ${
+                              star <= reviewForm.rating
+                                ? 'fill-[#C59B43] text-[#C59B43]'
+                                : 'text-[#D6CFC2]'
+                            }`}
+                          />
                         </button>
                       ))}
+                      <span className="ml-2 text-xs text-[#6B655C] font-medium">
+                        {reviewForm.rating}/5
+                      </span>
                     </div>
                   </div>
-                  <div className="flex gap-3 pt-2">
-                    <button type="button" onClick={() => setShowReviewModal(false)} className="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+                  <div className="flex gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowReviewModal(false)}
+                      className="flex-1 px-4 py-3 rounded-xl border border-[#E7DFD3] bg-white text-xs font-medium uppercase tracking-[0.16em] text-[#6B655C] hover:text-[#1C1917] hover:border-[#C9BFA9] transition-colors"
+                    >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={reviewSubmitting}
-                      className="flex-1 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="flex-1 px-4 py-3 rounded-xl bg-[#1C1917] hover:bg-[#6B755E] text-white text-xs font-medium uppercase tracking-[0.16em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       {reviewSubmitting ? (
                         <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Submitting...</>
                       ) : (
-                        <><span className="material-symbols-outlined text-lg">send</span> Submit Review</>
+                        <><Send className="size-3.5" /> Submit Review</>
                       )}
                     </button>
                   </div>
@@ -665,7 +713,7 @@ export default function LandingPage() {
       </AnimatePresence>
 
       {/* Newsletter */}
-      <section className="py-20 border-t border-slate-200 bg-white">
+      <section className="py-20 border-t border-[#E7DFD3] bg-[#FAF6EF]">
         <div className="max-w-2xl mx-auto px-6 text-center">
           {subscribed ? (
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="py-8">
