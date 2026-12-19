@@ -374,21 +374,21 @@ export default function LandingPage() {
         <section className="bg-[#F1EEEA] pb-16 lg:pb-24 relative z-20">
           <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 relative z-20">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-end">
-              <div className="relative z-10 mb-0 bg-[#FFFFFF] rounded-none shadow-none p-10 lg:p-12 flex flex-col items-center justify-center text-center lg:h-[480px]">
+              <div className="relative z-10 mb-0 bg-[#FFFFFF] rounded-none shadow-none overflow-hidden px-8 py-10 lg:px-10 lg:py-12 flex flex-col items-center justify-center text-center min-h-[440px] lg:min-h-[480px]">
                 <Link
                   to={`/product/${featured.slug}`}
-                  className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2"
+                  className="flex flex-col items-center gap-4 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2"
                 >
                   <img
                     src={getProductImage(featured)}
                     alt={featured.name}
                     decoding="async"
-                    className="h-[210px] lg:h-[240px] w-auto mx-auto object-contain mb-5 rounded-none"
+                    className="w-auto max-h-[180px] lg:max-h-[200px] shrink-0 object-contain rounded-none"
                   />
-                  <h3 className="font-['Abril_Fatface',serif] font-normal text-[28px] lg:text-[36px] leading-[1.15] text-[#111318] mb-3">
+                  <h3 className="font-['Abril_Fatface',serif] font-normal text-[28px] lg:text-[34px] leading-[1.15] text-[#111318]">
                     {featured.name}
                   </h3>
-                  <p className="text-[14px] lg:text-[15px] leading-[1.65] text-[#5F646F] max-w-[420px] mx-auto mb-4">
+                  <p className="text-[14px] lg:text-[15px] leading-[1.6] text-[#5F646F] max-w-[38ch] line-clamp-3">
                     {featured.shortDescription}
                   </p>
                   <p className="text-[16px] lg:text-[17px] text-[#5F646F] font-medium">

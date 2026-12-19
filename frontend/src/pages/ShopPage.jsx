@@ -6,10 +6,10 @@ import { staticProducts } from '../data/products';
 import { useCurrency } from '../context/CurrencyContext';
 
 const PRICE_RANGES = [
-  { id: 'under-250', min: 0, max: 250 },
-  { id: '250-500', min: 250, max: 500 },
-  { id: '500-750', min: 500, max: 750 },
-  { id: 'over-750', min: 750, max: Infinity },
+  { id: 'under-25k', min: 0, max: 25000, label: 'Under ₹25,000' },
+  { id: '25k-50k', min: 25000, max: 50000, label: '₹25,000 – ₹50,000' },
+  { id: '50k-75k', min: 50000, max: 75000, label: '₹50,000 – ₹75,000' },
+  { id: 'over-75k', min: 75000, max: Infinity, label: 'Over ₹75,000' },
 ];
 
 const SORT_OPTIONS = [
@@ -92,7 +92,11 @@ export default function ShopPage() {
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef(null);
   const gridTopRef = useRef(null);
-  const { formatPrice } = useCurrency();
+  const { formatPrice, currencies } = useCurrency();
+  const inrRate = useMemo(
+    () => currencies?.find((c) => c.code === 'INR')?.rate || 84.5,
+    [currencies],
+  );
 
   useEffect(() => {
     setSelectedCategory(searchParams.get('category') || 'All');
@@ -153,12 +157,6 @@ export default function ShopPage() {
     );
   };
 
-  const formatRangeLabel = (range) => {
-    if (range.min === 0) return `Under ${formatPrice(range.max)}`;
-    if (range.max === Infinity) return `Over ${formatPrice(range.min)}`;
-    return `${formatPrice(range.min)} – ${formatPrice(range.max)}`;
-  };
-
   const filteredProducts = useMemo(() => {
     let list = products;
 
@@ -169,8 +167,8 @@ export default function ShopPage() {
     if (selectedPrices.length > 0) {
       const activeRanges = PRICE_RANGES.filter((r) => selectedPrices.includes(r.id));
       list = list.filter((p) => {
-        const price = Number(p.basePrice) || 0;
-        return activeRanges.some((r) => price >= r.min && (r.max === Infinity ? true : price < r.max));
+        const priceInInr = Math.round((Number(p.basePrice) || 0) * inrRate);
+        return activeRanges.some((r) => priceInInr >= r.min && (r.max === Infinity ? true : priceInInr < r.max));
       });
     }
 
@@ -186,7 +184,7 @@ export default function ShopPage() {
     }
 
     return sorted;
-  }, [products, selectedCategory, selectedPrices, sortBy]);
+  }, [products, selectedCategory, selectedPrices, sortBy, inrRate]);
 
   const activeSortLabel = SORT_OPTIONS.find((o) => o.id === sortBy)?.label || 'Featured';
   const activeFilterCount = (selectedCategory !== 'All' ? 1 : 0) + selectedPrices.length;
@@ -208,13 +206,13 @@ export default function ShopPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] text-[#1c1917] pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24">
+    <div className="min-h-screen bg-[#F1EEEA] text-[#5F646F] font-sans pt-24 sm:pt-32 lg:pt-36 pb-16 sm:pb-24">
       {/* Centered Editorial Title */}
       <div className="max-w-[1480px] mx-auto px-4 sm:px-6 text-center mb-8 sm:mb-14 lg:mb-16">
-        <h1 className="font-serif text-3xl sm:text-5xl font-normal tracking-tight text-[#1c1917]">
+        <h1 className="font-['Abril_Fatface',serif] font-normal text-3xl sm:text-5xl lg:text-[56px] leading-[1.08] tracking-tight text-[#111318]">
           {collectionMeta?.title || 'The Collection'}
         </h1>
-        <p className="mt-3 max-w-lg mx-auto text-sm sm:text-base text-[#524c44] leading-relaxed">
+        <p className="mt-3 max-w-lg mx-auto text-sm sm:text-base text-[#5F646F] leading-relaxed">
           {collectionMeta?.description ||
             'Hand-knotted essentials for the discerning home. Craftsmanship that speaks for itself.'}
         </p>
@@ -227,18 +225,18 @@ export default function ShopPage() {
           <aside
             className={`${
               mobileFiltersOpen ? 'block' : 'hidden'
-            } lg:block w-full lg:w-[200px] xl:w-[230px] shrink-0 lg:sticky lg:top-28 max-lg:bg-white max-lg:border max-lg:border-[#e6e2da] max-lg:p-5`}
+            } lg:block w-full lg:w-[220px] xl:w-[240px] shrink-0 lg:sticky lg:top-28 max-lg:bg-[#FFFFFF] max-lg:border max-lg:border-black/[0.11] max-lg:p-5 rounded-none shadow-none`}
           >
             {/* Categories */}
             <div>
               <button
                 type="button"
                 onClick={() => setCategoriesOpen((o) => !o)}
-                className="w-full flex items-center justify-between text-left font-serif text-lg font-semibold text-[#1c1917] mb-3.5 sm:mb-4"
+                className="w-full flex items-center justify-between text-left font-['Abril_Fatface',serif] font-normal text-xl text-[#111318] mb-3.5 sm:mb-4"
               >
                 <span>Categories</span>
                 <ChevronDown
-                  className={`size-4 text-[#524c44] transition-transform duration-200 ${
+                  className={`size-4 text-[#5F646F] transition-transform duration-200 ${
                     categoriesOpen ? '' : '-rotate-90'
                   }`}
                 />
@@ -253,10 +251,10 @@ export default function ShopPage() {
                         <button
                           type="button"
                           onClick={() => handleCategoryChange(cat)}
-                          className={`text-left transition-colors max-lg:px-3 max-lg:py-1.5 max-lg:border ${
+                          className={`text-left transition-colors rounded-none max-lg:px-3 max-lg:py-1.5 max-lg:border ${
                             active
-                              ? 'font-semibold text-[#1c1917] lg:underline lg:underline-offset-4 lg:decoration-[#1c1917] max-lg:bg-[#1c1917] max-lg:text-white max-lg:border-[#1c1917]'
-                              : 'text-[#4a453e] hover:text-[#1c1917] max-lg:border-[#dedad2] max-lg:bg-[#FAF9F7]'
+                              ? 'font-medium text-[#111318] lg:underline lg:underline-offset-4 lg:decoration-[#111318] max-lg:bg-[#111318] max-lg:text-[#F1EEEA] max-lg:border-[#111318]'
+                              : 'text-[#5F646F] hover:text-[#111318] max-lg:border-black/[0.11] max-lg:bg-[#F1EEEA]'
                           }`}
                         >
                           {cat}
@@ -268,25 +266,25 @@ export default function ShopPage() {
               )}
             </div>
 
-            <hr className="border-[#e6e2da] my-5 lg:my-7" />
+            <hr className="border-black/[0.11] my-5 lg:my-7" />
 
             {/* Price Filter */}
             <div>
-              <h2 className="font-serif text-lg font-semibold text-[#1c1917] mb-3.5 sm:mb-4">Price</h2>
-              <ul className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 lg:gap-0 lg:space-y-3 text-sm text-[#4a453e]">
+              <h2 className="font-['Abril_Fatface',serif] font-normal text-xl text-[#111318] mb-3.5 sm:mb-4">Price</h2>
+              <ul className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 lg:gap-0 lg:space-y-3 text-sm text-[#5F646F]">
                 {PRICE_RANGES.map((range) => {
                   const checked = selectedPrices.includes(range.id);
                   return (
                     <li key={range.id}>
-                      <label className="flex items-center gap-2.5 cursor-pointer select-none hover:text-[#1c1917] transition-colors">
+                      <label className="flex items-center gap-2.5 cursor-pointer select-none hover:text-[#111318] transition-colors">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => togglePriceRange(range.id)}
-                          className="size-4 rounded-[3px] border-[#c8c2b8] text-[#1c1917] focus:ring-0 focus:ring-offset-0 accent-[#1c1917] cursor-pointer shrink-0"
+                          className="size-4 rounded-none border-black/[0.2] text-[#111318] focus:ring-0 focus:ring-offset-0 accent-[#111318] cursor-pointer shrink-0"
                         />
-                        <span className={checked ? 'text-[#1c1917] font-semibold' : ''}>
-                          {formatRangeLabel(range)}
+                        <span className={checked ? 'text-[#111318] font-medium' : ''}>
+                          {range.label}
                         </span>
                       </label>
                     </li>
@@ -302,7 +300,7 @@ export default function ShopPage() {
                   handleCategoryChange('All');
                   setSelectedPrices([]);
                 }}
-                className="mt-5 lg:mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#524c44] hover:text-[#1c1917] underline underline-offset-4 transition-colors"
+                className="mt-5 lg:mt-6 text-xs font-medium uppercase tracking-[0.14em] text-[#5F646F] hover:text-[#111318] underline underline-offset-4 transition-colors"
               >
                 Clear Filters
               </button>
@@ -313,7 +311,7 @@ export default function ShopPage() {
           <div ref={gridTopRef} className="flex-1 min-w-0 w-full scroll-mt-28">
             {/* Count, Mobile Filter Toggle & Sort Row */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <p className="text-xs sm:text-sm font-medium text-[#524c44]">
+              <p className="text-xs sm:text-sm font-medium text-[#5F646F]">
                 {totalPages > 1
                   ? `Showing ${startIdx + 1}–${Math.min(startIdx + ITEMS_PER_PAGE, filteredProducts.length)} of ${filteredProducts.length} Products`
                   : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'Product' : 'Products'}`}
@@ -325,10 +323,10 @@ export default function ShopPage() {
                   type="button"
                   onClick={() => setMobileFiltersOpen((o) => !o)}
                   aria-expanded={mobileFiltersOpen}
-                  className={`lg:hidden inline-flex items-center gap-1.5 border px-3 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                  className={`lg:hidden inline-flex items-center gap-1.5 border px-3 py-2 rounded-none text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
                     mobileFiltersOpen || hasFilters
-                      ? 'border-[#1c1917] bg-[#1c1917] text-white'
-                      : 'border-[#dedad2] bg-transparent text-[#1c1917] hover:border-[#b9b3a7]'
+                      ? 'border-[#111318] bg-[#111318] text-[#F1EEEA]'
+                      : 'border-black/[0.11] bg-transparent text-[#111318] hover:border-[#111318]'
                   }`}
                 >
                   <SlidersHorizontal className="size-3.5" />
@@ -342,11 +340,11 @@ export default function ShopPage() {
                     onClick={() => setSortOpen((o) => !o)}
                     aria-haspopup="listbox"
                     aria-expanded={sortOpen}
-                    className="inline-flex items-center gap-1.5 sm:gap-2 border border-[#dedad2] bg-transparent hover:border-[#b9b3a7] px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#1c1917] transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 border border-black/[0.11] rounded-none bg-transparent hover:border-[#111318] px-3 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#111318] transition-colors whitespace-nowrap"
                   >
                     <span>Sort: {activeSortLabel}</span>
                     <ChevronDown
-                      className={`size-4 text-[#524c44] transition-transform duration-200 ${
+                      className={`size-4 text-[#5F646F] transition-transform duration-200 ${
                         sortOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -355,7 +353,7 @@ export default function ShopPage() {
                   {sortOpen && (
                     <div
                       role="listbox"
-                      className="absolute right-0 mt-1.5 w-56 bg-[#FAF9F7] border border-[#e2ddd4] shadow-lg py-1 z-30"
+                      className="absolute right-0 mt-1.5 w-56 bg-[#FFFFFF] border border-black/[0.11] rounded-none shadow-none py-1 z-30"
                     >
                       {SORT_OPTIONS.map((option) => {
                         const active = sortBy === option.id;
@@ -371,12 +369,12 @@ export default function ShopPage() {
                             }}
                             className={`w-full flex items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
                               active
-                                ? 'bg-[#f0ece4] text-[#1c1917] font-semibold'
-                                : 'text-[#4a453e] hover:bg-[#f4f1ea] hover:text-[#1c1917]'
+                                ? 'bg-[#F1EEEA] text-[#111318] font-medium'
+                                : 'text-[#5F646F] hover:bg-[#F1EEEA]/60 hover:text-[#111318]'
                             }`}
                           >
                             <span>{option.label}</span>
-                            {active && <Check className="size-4 text-[#1c1917]" />}
+                            {active && <Check className="size-4 text-[#111318]" />}
                           </button>
                         );
                       })}
@@ -388,9 +386,11 @@ export default function ShopPage() {
 
             {/* Product Grid */}
             {filteredProducts.length === 0 ? (
-              <div className="py-24 text-center border border-dashed border-[#e2ddd4]">
-                <p className="font-serif text-xl text-[#1c1917]">No rugs match your filters</p>
-                <p className="text-sm text-[#524c44] mt-2">
+              <div className="py-24 text-center border border-dashed border-black/[0.11] rounded-none">
+                <p className="font-['Abril_Fatface',serif] font-normal text-2xl text-[#111318]">
+                  No rugs match your filters
+                </p>
+                <p className="text-sm text-[#5F646F] mt-2">
                   Try selecting a different category or price range.
                 </p>
                 <button
@@ -399,7 +399,7 @@ export default function ShopPage() {
                     handleCategoryChange('All');
                     setSelectedPrices([]);
                   }}
-                  className="mt-5 inline-block border border-[#1c1917] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1c1917] hover:bg-[#1c1917] hover:text-white transition-colors"
+                  className="mt-5 inline-block border border-[#111318] rounded-none px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-[#111318] hover:bg-[#111318] hover:text-[#F1EEEA] transition-colors"
                 >
                   Reset Filters
                 </button>
@@ -420,32 +420,32 @@ export default function ShopPage() {
                       <Link
                         key={product._id || product.slug}
                         to={`/product/${product.slug}`}
-                        className="group block"
+                        className="group block rounded-none shadow-none"
                       >
-                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#efece6]">
+                        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none shadow-none bg-[#FFFFFF] p-4 sm:p-5 flex items-center justify-center">
                           <img
                             src={coverImage}
                             alt={product.name}
                             loading="lazy"
-                            className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                            className="w-full h-full object-contain rounded-none"
                           />
                           {discountPct > 0 && (
-                            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-[#8B3A2B] text-white text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-2 py-0.5 sm:px-2.5 sm:py-1">
+                            <span className="absolute top-3 left-3 rounded-none shadow-none bg-[#111318] text-[#F1EEEA] text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase px-2.5 py-1">
                               {discountPct}% OFF
                             </span>
                           )}
                         </div>
-                        <div className="mt-2.5 sm:mt-4 text-center px-1 sm:px-2">
-                          <h3 className="text-sm sm:text-base font-semibold text-[#1c1917] group-hover:text-[#0A2E18] transition-colors line-clamp-2 sm:line-clamp-none">
+                        <div className="mt-3 sm:mt-4 text-center px-1 sm:px-2">
+                          <h3 className="text-sm sm:text-base font-medium text-[#111318] group-hover:text-[#A47E62] transition-colors line-clamp-2 sm:line-clamp-none">
                             {product.name}
                           </h3>
-                          <p className="text-xs sm:text-sm text-[#6b655c] mt-0.5 sm:mt-1">{product.category}</p>
+                          <p className="text-xs sm:text-sm text-[#5F646F]/70 mt-0.5 sm:mt-1">{product.category}</p>
                           <div className="flex flex-wrap items-baseline justify-center gap-1.5 sm:gap-2 mt-1 sm:mt-1.5">
-                            <p className="text-sm sm:text-base font-medium text-[#1c1917]">
+                            <p className="text-sm sm:text-base font-medium text-[#111318]">
                               {formatPrice(product.basePrice)}
                             </p>
                             {product.originalPrice && product.originalPrice > product.basePrice && (
-                              <span className="text-xs sm:text-sm text-[#8a8378] line-through">
+                              <span className="text-xs sm:text-sm text-[#5F646F]/65 line-through">
                                 {formatPrice(product.originalPrice)}
                               </span>
                             )}
@@ -460,14 +460,14 @@ export default function ShopPage() {
                 {totalPages > 1 && (
                   <nav
                     aria-label="Pagination"
-                    className="mt-14 pt-8 border-t border-[#e6e2da] flex items-center justify-center gap-2"
+                    className="mt-14 pt-8 border-t border-black/[0.11] flex items-center justify-center gap-2"
                   >
                     <button
                       type="button"
                       onClick={() => goToPage(safePage - 1)}
                       disabled={safePage === 1}
                       aria-label="Previous page"
-                      className="inline-flex items-center gap-1.5 h-10 px-3.5 border border-[#dedad2] text-xs font-semibold uppercase tracking-[0.14em] text-[#1c1917] hover:border-[#1c1917] transition-colors disabled:opacity-35 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-none border border-black/[0.11] text-xs font-medium uppercase tracking-[0.14em] text-[#111318] hover:border-[#111318] transition-colors disabled:opacity-35 disabled:pointer-events-none"
                     >
                       <ChevronLeft className="size-4" />
                       <span className="hidden sm:inline">Prev</span>
@@ -478,7 +478,7 @@ export default function ShopPage() {
                         entry === '...' ? (
                           <span
                             key={`ellipsis-${idx}`}
-                            className="w-9 h-10 flex items-center justify-center text-sm text-[#6b655c] select-none"
+                            className="w-9 h-10 flex items-center justify-center text-sm text-[#5F646F] select-none"
                           >
                             …
                           </span>
@@ -488,10 +488,10 @@ export default function ShopPage() {
                             type="button"
                             onClick={() => goToPage(entry)}
                             aria-current={entry === safePage ? 'page' : undefined}
-                            className={`min-w-10 h-10 px-3 text-sm font-medium border transition-colors ${
+                            className={`min-w-10 h-10 px-3 rounded-none text-sm font-medium border transition-colors ${
                               entry === safePage
-                                ? 'bg-[#1c1917] text-[#FAF9F7] border-[#1c1917]'
-                                : 'border-[#dedad2] text-[#4a453e] hover:border-[#1c1917] hover:text-[#1c1917]'
+                                ? 'bg-[#111318] text-[#F1EEEA] border-[#111318]'
+                                : 'border-black/[0.11] text-[#5F646F] hover:border-[#111318] hover:text-[#111318]'
                             }`}
                           >
                             {entry}
@@ -505,7 +505,7 @@ export default function ShopPage() {
                       onClick={() => goToPage(safePage + 1)}
                       disabled={safePage === totalPages}
                       aria-label="Next page"
-                      className="inline-flex items-center gap-1.5 h-10 px-3.5 border border-[#dedad2] text-xs font-semibold uppercase tracking-[0.14em] text-[#1c1917] hover:border-[#1c1917] transition-colors disabled:opacity-35 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-none border border-black/[0.11] text-xs font-medium uppercase tracking-[0.14em] text-[#111318] hover:border-[#111318] transition-colors disabled:opacity-35 disabled:pointer-events-none"
                     >
                       <span className="hidden sm:inline">Next</span>
                       <ChevronRight className="size-4" />
