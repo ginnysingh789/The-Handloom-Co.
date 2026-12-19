@@ -104,8 +104,10 @@ export default function AboutPage() {
       {/* Hero */}
       <section className="relative w-full min-h-[90vh] lg:min-h-screen flex items-center bg-[#111318] text-[#F1EEEA] overflow-hidden rounded-none">
         <img
-          src="/hero.png"
+          src="https://res.cloudinary.com/dhyjy3pnz/image/upload/f_auto,q_auto,w_1920,c_limit/v1797713700/world-weave-rugs/about-hero.png"
           alt="Master artisan weaving at a wooden handloom"
+          decoding="async"
+          fetchPriority="high"
           className="absolute inset-0 w-full h-full object-cover object-right lg:object-center scale-[1.06] origin-top-left"
         />
         <div
@@ -361,8 +363,10 @@ export default function AboutPage() {
           >
             <div className="aspect-[5/4] w-full bg-[#ECE8E2] overflow-hidden rounded-none shadow-none">
               <img
-                src="/ArtisanHand.png"
+                src="https://res.cloudinary.com/dhyjy3pnz/image/upload/f_auto,q_auto,w_1200,c_limit/v1797713706/world-weave-rugs/about-artisan-hand.png"
                 alt="Artisan hands weaving a hand-knotted rug"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-center scale-[1.06] origin-top-left rounded-none"
               />
             </div>
