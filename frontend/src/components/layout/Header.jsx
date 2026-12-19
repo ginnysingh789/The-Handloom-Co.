@@ -140,6 +140,9 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchKey, setSearchKey] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const lastScrollY = useRef(0);
+  const isAnyMenuOpenRef = useRef(false);
   const [navValue, setNavValue] = useState(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const currencyRef = useRef(null);
@@ -185,7 +188,28 @@ export default function Header() {
   };
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 40);
+    const anyOpen = mobileOpen || searchOpen || Boolean(navValue) || currencyOpen;
+    isAnyMenuOpenRef.current = anyOpen;
+    if (anyOpen) setIsVisible(true);
+  }, [mobileOpen, searchOpen, navValue, currencyOpen]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 20);
+      if (currentY <= 80 || isAnyMenuOpenRef.current) {
+        setIsVisible(true);
+        lastScrollY.current = currentY;
+        return;
+      }
+      if (Math.abs(currentY - lastScrollY.current) < 10) return;
+      if (currentY > lastScrollY.current && currentY > 80) {
+        setIsVisible(false);
+      } else if (currentY < lastScrollY.current) {
+        setIsVisible(true);
+      }
+      lastScrollY.current = currentY;
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -206,12 +230,12 @@ export default function Header() {
   const pillContainerClass = cn(
     'rounded-full border px-1.5 xl:px-2.5 py-1.5 transition-all duration-300',
     isOverlay
-      ? 'bg-black/35 backdrop-blur-md border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.28)]'
+      ? 'bg-[#111318]/45 backdrop-blur-md border-white/15 shadow-[0_8px_32px_rgba(0,0,0,0.28)]'
       : 'bg-[#FAF6EF] border-[#e5dccb] shadow-[0_2px_12px_rgba(28,25,23,0.04)]',
   );
 
   const triggerClass = cn(
-    'h-9 rounded-full bg-transparent px-2.5 xl:px-4 py-1.5 text-[10px] xl:text-[11px] font-semibold uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all duration-200',
+    'h-9 rounded-full bg-transparent px-2.5 xl:px-4 py-1.5 text-[10px] xl:text-[11px] font-medium uppercase tracking-[0.12em] xl:tracking-[0.18em] whitespace-nowrap transition-all duration-200',
     isOverlay
       ? 'text-white/95 hover:bg-white/15 hover:text-white focus:bg-white/15 focus:text-white data-[popup-open]:bg-white/20 data-[popup-open]:text-white data-[popup-open]:hover:bg-white/25 data-[popup-open]:focus:bg-white/20 data-[popup-open]:focus:text-white'
       : 'text-[#1c1917]/90 hover:bg-[#ebe4d8]/70 hover:text-[#1c1917] focus:bg-[#ebe4d8]/70 focus:text-[#1c1917] data-[popup-open]:bg-[#ebe4d8] data-[popup-open]:text-[#1c1917] data-[popup-open]:focus:bg-[#ebe4d8] data-[popup-open]:focus:text-[#1c1917]',
@@ -220,17 +244,20 @@ export default function Header() {
   const glassCircleClass = cn(
     'size-9 sm:size-10 rounded-full border flex items-center justify-center transition-all duration-200 shrink-0',
     isOverlay
-      ? 'border-white/25 bg-black/25 backdrop-blur-md text-white hover:bg-white/20 hover:border-white/40'
+      ? 'border-white/15 bg-[#111318]/45 backdrop-blur-md text-white hover:bg-[#111318]/60 hover:border-white/30'
       : 'border-[#e5dccb] bg-white text-[#1c1917] hover:bg-[#f5efe4]',
   );
 
   return (
     <header
       className={cn(
-        'fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300',
+        'fixed top-0 left-0 right-0 z-50 w-full font-sans transition-transform duration-300 ease-in-out',
+        isVisible ? 'translate-y-0' : '-translate-y-full',
         isOverlay
-          ? 'bg-gradient-to-b from-black/55 via-black/20 to-transparent border-b border-transparent'
-          : 'bg-[#FAF6EF]/95 backdrop-blur-md border-b border-[#e8dfd1]',
+          ? 'bg-transparent border-b-0'
+          : isScrolled
+            ? 'bg-[#F1EEEA]/95 backdrop-blur-sm border-b border-black/[0.08]'
+            : 'bg-[#F1EEEA] border-b border-black/[0.08]',
       )}
     >
       <div className="relative z-[65] w-full px-3.5 sm:px-6 xl:px-8 h-20 flex items-center justify-between gap-2">
@@ -423,8 +450,8 @@ export default function Header() {
               classNames={
                 isOverlay
                   ? {
-                      trigger: 'border border-white/25 bg-black/30 backdrop-blur-md text-white hover:bg-black/40 hover:border-white/40 shadow-none ring-0',
-                      bubbleSurface: 'border border-white/25 bg-black/30 backdrop-blur-md text-white shadow-none ring-0',
+                      trigger: 'border border-white/15 bg-[#111318]/45 backdrop-blur-md text-white hover:bg-[#111318]/60 hover:border-white/30 shadow-none ring-0',
+                      bubbleSurface: 'border border-white/15 bg-[#111318]/45 backdrop-blur-md text-white shadow-none ring-0',
                       input: 'text-white placeholder:text-white/75',
                     }
                   : {
@@ -450,7 +477,7 @@ export default function Header() {
             className={cn(
               'xl:hidden size-9 sm:size-10 rounded-full border flex items-center justify-center transition-all duration-200 shrink-0',
               isOverlay
-                ? 'border-white/25 bg-black/25 backdrop-blur-md text-white hover:bg-white/20 hover:border-white/40'
+                ? 'border-white/15 bg-[#111318]/45 backdrop-blur-md text-white hover:bg-[#111318]/60 hover:border-white/30'
                 : 'border-[#e5dccb] bg-[#FAF6EF]/80 backdrop-blur-md text-[#1c1917] hover:bg-white',
             )}
             aria-label={searchOpen ? 'Close search' : 'Search carpets'}
@@ -467,9 +494,9 @@ export default function Header() {
               aria-expanded={currencyOpen}
               aria-label="Select currency"
               className={cn(
-                'h-9 sm:h-10 rounded-full border px-2.5 sm:px-3.5 flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold tracking-[0.1em] sm:tracking-[0.12em] uppercase transition-all duration-200',
+                'h-9 sm:h-10 rounded-full border px-2.5 sm:px-3.5 flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium tracking-[0.1em] sm:tracking-[0.12em] uppercase transition-all duration-200',
                 isOverlay
-                  ? 'border-white/25 bg-black/25 backdrop-blur-md text-white hover:bg-white/20 hover:border-white/40'
+                  ? 'border-white/15 bg-[#111318]/45 backdrop-blur-md text-white hover:bg-[#111318]/60 hover:border-white/30'
                   : 'border-[#e5dccb] bg-white text-[#1c1917] hover:bg-[#f5efe4]',
               )}
             >
@@ -509,16 +536,16 @@ export default function Header() {
                         className={cn(
                           'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors',
                           active
-                            ? 'bg-[#EFE7DA] text-[#0A2E18] font-semibold'
+                            ? 'bg-[#EFE7DA] text-[#0A2E18] font-medium'
                             : 'text-[#1c1917]/85 hover:bg-[#EFE7DA]/60',
                         )}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-7 text-[#C5A55A] font-semibold shrink-0">
+                          <span className="w-7 text-[#C5A55A] font-medium shrink-0">
                             {c.symbol.trim()}
                           </span>
                           <div className="flex flex-col min-w-0">
-                            <span className="tracking-wider font-semibold leading-tight">{c.code}</span>
+                            <span className="tracking-wider font-medium leading-tight">{c.code}</span>
                             <span className="text-[10px] text-[#6b655c] truncate">{c.label}</span>
                           </div>
                         </div>
@@ -588,7 +615,7 @@ export default function Header() {
                   to={link.to}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'text-xs font-semibold tracking-[0.18em] uppercase py-2.5 transition-colors',
+                    'text-xs font-medium tracking-[0.18em] uppercase py-2.5 transition-colors',
                     location.pathname === link.to
                       ? 'text-[#D4AF37]'
                       : isDarkHero
@@ -643,7 +670,7 @@ function ThumbnailMenuItem({ item, onSelect }) {
           className="size-16 rounded-xl object-cover shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105"
         />
         <div className="flex flex-col min-w-0">
-          <div className="font-serif text-[15px] font-medium leading-snug text-[#1c1917] group-hover:text-[#0A2E18]">
+          <div className="font-sans text-[15px] font-medium leading-snug text-[#1c1917] group-hover:text-[#0A2E18]">
             {item.title}
           </div>
           <p className="mt-1 text-xs leading-relaxed text-[#6b655c] line-clamp-2">

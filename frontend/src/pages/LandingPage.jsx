@@ -1,82 +1,131 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Heart, X, Star, Send, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShoppingCart, Star, X } from 'lucide-react';
 import { api } from '../utils/api';
-import { staticProducts, staticCollections } from '../data/products';
+import { staticProducts } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
-import { InfiniteSlider } from '@/components/ui/logo-marquee';
-import TestimonialMarquee from '@/components/ui/testimonial-marquee';
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-};
+const HERO_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695350/world-weave-rugs/hero-main.png';
+const SHOP_BACK_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695358/world-weave-rugs/shop-lifestyle.png';
+const SHOP_FRONT_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695407/world-weave-rugs/shop-feature.jpg';
+const BANNER_ONE_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695410/world-weave-rugs/custom-weave-banner.png';
+const SPOTLIGHT_LIFESTYLE_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695415/world-weave-rugs/quality-craftsmanship.png';
+const BANNER_TWO_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695419/world-weave-rugs/discover-banner.png';
+const BANNER_THREE_IMAGE =
+  'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1797695423/world-weave-rugs/b2b-partnership.png';
 
-const heroBackgroundImages = [
+const FALLBACK_REVIEWS = [
   {
-    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233255/world-weave-rugs/hero-bg-1.jpg',
-    alt: 'Bright bedroom styled with an olive textured hand-knotted rug',
-    position: 'object-[50%_75%]',
+    _id: 'fallback-1',
+    name: 'Priya Mehta',
+    role: 'Interior Designer, Mumbai',
+    rating: 5,
+    text: 'The silk medallion rug anchored our living room instantly with unmatched sheen and finishing.',
   },
   {
-    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233256/world-weave-rugs/hero-bg-2.jpg',
-    alt: 'Modern living room with a burgundy watercolor hand-knotted rug',
-    position: 'object-[50%_65%]',
+    _id: 'fallback-2',
+    name: 'Daniel Brooks',
+    role: 'Homeowner, London',
+    rating: 5,
+    text: 'Our custom wool runner matched every sample exactly and feels remarkably soft underfoot.',
   },
   {
-    src: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/e_upscale/w_2048,c_limit,q_auto:best,f_auto/v1796233257/world-weave-rugs/hero-bg-3.jpg',
-    alt: 'Artisan living room featuring a deep plum silk-blend rug',
-    position: 'object-[50%_70%]',
+    _id: 'fallback-3',
+    name: 'Ananya Kapoor',
+    role: 'Architect, New Delhi',
+    rating: 5,
+    text: 'Working with World Weave delivered true heirloom craftsmanship in quiet, timeless palettes.',
   },
 ];
 
-const collectionCards = [
-  { label: 'Modern series', title: 'Abstract', desc: 'Fluid forms and organic shapes for the contemporary soul', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/cwsdykseelawkvn1nqha.jpg' },
-  { label: 'Structural balance', title: 'Geometric', desc: 'Precise patterns creating harmony and order in your living space', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/c3enorqepjrxmgttpb17.jpg' },
-  { label: 'Timeless classics', title: 'Heritage', desc: 'Honoring centuries of craftsmanship with enduring motifs', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/w_1200,c_scale,e_sharpen:60,q_auto:best,f_auto/v1796233073/world-weave-rugs/ydkgszlfaaove78zmllo.jpg' },
-];
+function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.length ? parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('') : 'WW';
+}
+
+const btnPrimaryOutline =
+  "inline-block border border-[#111318] bg-transparent text-[#111318] hover:bg-[#111318] hover:text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2 px-[27px] py-[15px] rounded-none font-['Poppins',sans-serif] text-[14px] md:text-[16px] font-medium leading-none uppercase tracking-[2px] transition-colors duration-200";
+
+const btnInverseOutline =
+  "inline-block border border-[#FFFFFF] bg-transparent text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#111318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2 px-[27px] py-[15px] rounded-none font-['Poppins',sans-serif] text-[14px] md:text-[16px] font-medium leading-none uppercase tracking-[2px] transition-colors duration-200";
+
+function getProductImage(product) {
+  return product?.variants?.[0]?.color?.images?.[0] || product?.images?.[0] || '';
+}
+
+function ProductCard({ product, formatPrice, onQuickAdd }) {
+  const isOnSale = Boolean(product.originalPrice && product.originalPrice > product.basePrice);
+
+  return (
+    <Link
+      to={`/product/${product.slug}`}
+      className="group flex flex-col rounded-none shadow-none bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2"
+    >
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none bg-[#FFFFFF] flex items-center justify-center pt-14 pb-10 px-10 sm:pt-16 sm:pb-12 sm:px-12 lg:pt-16 lg:pb-12 lg:px-14">
+        {isOnSale && (
+          <span className="absolute top-4 left-4 lg:top-5 lg:left-5 z-10 bg-[#F1EEEA] text-[#5F646F] rounded-[20px] px-3.5 py-1.5 text-[12px] lg:text-[13px] font-medium leading-[1.2] shadow-[0_4px_4px_rgba(0,0,0,0.12)]">
+            Sale!
+          </span>
+        )}
+        <button
+          type="button"
+          aria-label={`Add ${product.name} to cart`}
+          onClick={(e) => onQuickAdd(e, product)}
+          className="absolute top-4 right-4 lg:top-5 lg:right-5 z-10 w-8 h-8 rounded-full bg-[#FFFFFF] shadow-[0_4px_4px_rgba(0,0,0,0.12)] flex items-center justify-center text-[#5F646F] hover:text-[#111318] opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] transition-opacity duration-200"
+        >
+          <ShoppingCart className="w-3.5 h-3.5" />
+        </button>
+        <img
+          src={getProductImage(product)}
+          alt={product.name}
+          decoding="async"
+          className="w-full h-full object-contain rounded-none"
+        />
+      </div>
+      <div className="mt-4">
+        <p className="text-[13px] lg:text-[14px] font-normal leading-[1.3] text-[#5F646F]/65 mb-1">
+          {product.category || product.collection}
+        </p>
+        <h3 className="font-['Abril_Fatface',serif] font-normal text-[20px] lg:text-[22px] leading-[1.25] capitalize text-[#111318] mb-1.5">
+          {product.name}
+        </h3>
+        <p className="text-[15px] lg:text-[16px] leading-[1.3] text-[#5F646F]">
+          {isOnSale && (
+            <del className="font-normal text-[#5F646F]/65 line-through mr-2">{formatPrice(product.originalPrice)}</del>
+          )}
+          <span className="font-semibold text-[#5F646F]">{formatPrice(product.basePrice)}</span>
+        </p>
+      </div>
+    </Link>
+  );
+}
 
 export default function LandingPage() {
-  const [searchParams] = useSearchParams();
-  const [heroIndex, setHeroIndex] = useState(0);
   const [products, setProducts] = useState(staticProducts);
-  const [activeFilter, setActiveFilter] = useState(() => searchParams.get('category') || 'All');
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % heroBackgroundImages.length);
-    }, 6000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    const cat = searchParams.get('category');
-    if (cat) setActiveFilter(cat);
-  }, [searchParams]);
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
   const [reviews, setReviews] = useState([]);
+  const [activeReview, setActiveReview] = useState(0);
+  const [isReviewPaused, setIsReviewPaused] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewForm, setReviewForm] = useState({ name: '', role: '', text: '', rating: 5 });
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
-  const { cart, addToCart, removeItem } = useCart();
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+  const { addToCart } = useCart();
   const { formatPrice } = useCurrency();
-  const navigate = useNavigate();
 
   const handleQuickAdd = (e, product) => {
     e.preventDefault();
     e.stopPropagation();
-    const existing = cart.items?.find((item) => item.productId === product._id);
-    if (existing) {
-      removeItem(existing._id);
-      return;
-    }
     const variant = product.variants?.[0];
     const size = variant?.sizes?.[0];
-    const productImage = variant?.color?.images?.[0] || product?.images?.[0] || '';
     addToCart(
       product._id,
       product.name,
@@ -87,24 +136,32 @@ export default function LandingPage() {
       },
       1,
       [],
-      productImage
+      getProductImage(product),
     );
   };
 
   useEffect(() => {
+    let cancelled = false;
     async function load() {
       const [prodData, reviewData] = await Promise.all([
         api.getProducts(),
         api.getReviews(),
       ]);
+      if (cancelled) return;
       if (prodData?.length) {
-        const dbSlugs = new Set(prodData.map(p => p.slug));
-        const uniqueStatic = staticProducts.filter(p => !dbSlugs.has(p.slug));
+        const dbSlugs = new Set(prodData.map((p) => p.slug));
+        const uniqueStatic = staticProducts.filter((p) => !dbSlugs.has(p.slug));
         setProducts([...prodData, ...uniqueStatic]);
       }
-      if (reviewData?.length) setReviews(reviewData);
+      const list = Array.isArray(reviewData)
+        ? reviewData
+        : reviewData?.reviews || reviewData?.data || [];
+      if (list.length) setReviews(list);
     }
     load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleReviewSubmit = async (e) => {
@@ -119,634 +176,592 @@ export default function LandingPage() {
     }
   };
 
-  const MAX_NEW_ARRIVALS = 8;
-  const flaggedNewArrivals = products.filter((p) => p.isNewArrival);
-  const newArrivalPool = flaggedNewArrivals.length > 0 ? flaggedNewArrivals : products.slice(0, MAX_NEW_ARRIVALS);
-  const categories = ['All', ...new Set(newArrivalPool.map((p) => p.category).filter(Boolean))];
-  const filtered = (
-    activeFilter === 'All'
-      ? newArrivalPool
-      : newArrivalPool.filter((p) => p.category === activeFilter)
-  ).slice(0, MAX_NEW_ARRIVALS);
+  const featured = products[0];
+  const orderedForCollection = [...products.slice(4), ...products.slice(0, 4)];
+  const collectionCount = products.length >= 8 ? 8 : products.length >= 4 ? 4 : products.length;
+  const collectionProducts = orderedForCollection.slice(0, collectionCount);
+  const displayedReviews = reviews.length > 0 ? reviews.slice(0, 6) : FALLBACK_REVIEWS;
+  const safeReviewIndex = activeReview % displayedReviews.length;
+  const currentReview = displayedReviews[safeReviewIndex];
+
+  useEffect(() => {
+    if (isReviewPaused || displayedReviews.length <= 1) return;
+    const id = setInterval(() => {
+      setActiveReview((prev) => (prev + 1) % displayedReviews.length);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [isReviewPaused, displayedReviews.length]);
 
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="relative min-h-[100dvh] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 z-0 bg-black">
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/65 z-10"></div>
-          {heroBackgroundImages.map((item, idx) => (
-            <img
-              key={item.src}
-              src={item.src}
-              alt={item.alt}
-              decoding="async"
-              fetchPriority={idx === 0 ? 'high' : 'auto'}
-              className={`absolute inset-0 w-full h-full object-cover ${item.position} transition-opacity duration-[2000ms] ease-in-out ${
-                idx === heroIndex ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-          ))}
-        </div>
-        <div className="relative z-20 text-center max-w-4xl px-5 sm:px-6 pt-24 pb-12 sm:pt-20 sm:pb-8 fade-in-up">
-          <span className="inline-block py-1 px-3 border border-white/30 rounded-full text-xs font-medium tracking-[0.2em] uppercase text-white mb-6 bg-white/10 backdrop-blur-sm">
-            Hand-Knotted Artistry
-          </span>
-          <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-light text-white mb-4 sm:mb-6 tracking-tight">
-            Custom Rugs <br /> <span className="italic font-serif">&amp; Carpets</span>
-          </h1>
-          <p className="text-base sm:text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-6 sm:mb-10 font-light leading-relaxed">
-            Elevate your space with handcrafted designs crafted for the discerning home. Experience the warmth of true luxury underfoot.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              to="/customize"
-              className="bg-primary hover:bg-[#0da640] text-white px-8 py-4 rounded-lg font-bold tracking-wide transition-all duration-300 shadow-[0_0_20px_rgba(15,189,73,0.3)] hover:shadow-[0_0_30px_rgba(15,189,73,0.5)] uppercase text-sm"
-            >
-              Start Your Journey
+    <div className="bg-[#F1EEEA] text-[#5F646F] font-['Poppins',sans-serif]">
+      {/* 1. Hero */}
+      <section className="relative w-full min-h-[100vh] flex items-end overflow-hidden bg-[#111318]">
+        <img
+          src={HERO_IMAGE}
+          alt="Hand-knotted rug anchoring a warm architectural interior"
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover object-center rounded-none"
+        />
+        <div className="absolute inset-0 bg-[#111318]/20" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-[1680px] mx-auto px-5 sm:px-8 lg:px-14 pb-16 md:pb-24 pt-32">
+          <div className="max-w-[620px]">
+            <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#F1EEEA]/85 mb-3">
+              HAND-KNOTTED LUXURY
+            </h6>
+            <h1 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-6xl lg:text-[72px] leading-[1.03] uppercase text-[#FFFFFF] mb-6">
+              CRAFTED TO ANCHOR YOUR SPACE
+            </h1>
+            <Link to="/shop" className={btnInverseOutline}>
+              EXPLORE COLLECTION
             </Link>
-            <a
-              href="#collections"
-              className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-8 py-4 rounded-lg font-bold tracking-wide transition-all duration-300 uppercase text-sm"
-            >
-              View Collections
-            </a>
           </div>
         </div>
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 animate-bounce text-white/50 hidden sm:block">
-          <span className="material-symbols-outlined text-3xl">keyboard_arrow_down</span>
-        </div>
       </section>
 
-
-      {/* Eco-Friendly Commitment Banner */}
-      <section className="py-10 sm:py-14 bg-[#FAF6EF] border-b border-[#E7DFD3]">
-        <div className="w-full px-3 sm:px-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
-          <InfiniteSlider gap={96} duration={38} durationOnHover={80}>
-            {[
-              { icon: 'eco', label: 'Eco-Friendly & Sustainable', sub: 'Certified responsible craftsmanship' },
-              { icon: 'compost', label: 'Natural Dyes', sub: 'Plant-based colors' },
-              { icon: 'water_drop', label: 'Low Water', sub: '60% less water used' },
-              { icon: 'volunteer_activism', label: 'Fair Trade', sub: 'Ethically sourced' },
-              { icon: 'recycling', label: 'Zero Waste', sub: 'Recycled packaging' },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center gap-3.5 sm:gap-4 shrink-0 group cursor-default py-1">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0 group-hover:bg-primary/10 transition-colors">
-                  <span className="material-symbols-outlined text-2xl sm:text-3xl text-primary">{item.icon}</span>
-                </div>
-                <div>
-                  <p className="text-base sm:text-lg font-bold text-slate-900 whitespace-nowrap leading-snug">{item.label}</p>
-                  <p className="text-xs sm:text-sm text-slate-500 whitespace-nowrap">{item.sub}</p>
-                </div>
-              </div>
-            ))}
-          </InfiniteSlider>
-        </div>
-      </section>
-
-      {/* Curated Collections (Triptych) */}
-      <section id="collections" className="scroll-mt-20 overflow-x-hidden py-14 sm:py-20 md:py-28 bg-[#FAF6EF] border-b border-[#E7DFD3]">
-       <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 border-b border-[#E7DFD3] pb-8 sm:pb-10 mb-10 sm:mb-14">
-            <div>
-              <h2 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-light tracking-[-0.01em] text-[#1C1917] leading-none">
-                Curated Collections
-              </h2>
-              <div className="mt-4 sm:mt-5 h-[1.5px] w-14 bg-[#6B755E]" />
-            </div>
-            <p className="text-[#6B655C] max-w-[400px] text-sm sm:text-[15px] leading-relaxed font-light">
-              Explore our distinct aesthetic categories, each telling a unique story of texture, color, and tradition.
+      {/* 2. About / Heritage Editorial Split */}
+      <section className="py-24 md:py-36 bg-[#F1EEEA]">
+        <div className="max-w-[1080px] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-0 items-stretch">
+          <div className="md:pr-12 lg:pr-16 md:text-right">
+            <h6 className="text-[14px] md:text-[16px] font-normal leading-[1.25] tracking-[2px] uppercase text-[#A47E62] mb-3">
+              ABOUT US
+            </h6>
+            <h2 className="font-['Abril_Fatface',serif] font-normal text-[27px] md:text-[45px] lg:text-[68px] leading-[0.85] uppercase text-[#111318]">
+              TIMELESS HANDLOOM ARTISTRY
+            </h2>
+          </div>
+          <div className="md:pl-12 lg:pl-16 md:pt-32 lg:pt-40 md:pb-8 md:border-l md:border-black/[0.11]">
+            <h5 className="font-['Abril_Fatface',serif] font-normal text-[19px] md:text-[22px] lg:text-[28px] leading-[1.2] text-[#111318] mb-5">
+              Woven by master artisans in Kashmir and Bhadohi for generations.
+            </h5>
+            <p className="text-[14px] md:text-[16px] leading-[1.65] text-[#5F646F] mb-8">
+              Every World Weave carpet pairs natural wool, pure silk, and plant-based dyes with centuries-old knotting techniques, crafted to anchor modern interiors with quiet warmth.
             </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-7">
-            {collectionCards.map((card, i) => (
-              <Link
-                key={i}
-                to={`/product/${products[i]?.slug || products[0]?.slug}`}
-                className="group flex flex-col rounded-2xl bg-white border border-[#E7DFD3] p-3 sm:p-4 shadow-sm hover:shadow-md hover:border-[#D5C9B8] transition-[border-color,box-shadow] duration-200 ease-out cursor-pointer"
-              >
-                <div className="aspect-[4/5] w-full overflow-hidden rounded-lg bg-[#F4EEE4]">
-                  <img
-                    src={card.img}
-                    alt={card.title}
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                <div className="pt-4 pb-1 px-1 flex flex-col flex-1 justify-between">
-                  <div>
-                    <span className="text-xs font-medium text-[#6B755E] block mb-1">
-                      {card.label}
-                    </span>
-                    <h3 className="font-serif text-2xl sm:text-[28px] font-normal text-[#1C1917] leading-tight mb-2 group-hover:text-[#6B755E] transition-colors duration-200 ease-out">
-                      {card.title}
-                    </h3>
-                    <p className="text-[#6B655C] text-sm leading-relaxed mb-4">
-                      {card.desc}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-2 text-xs font-medium text-[#1C1917] group-hover:text-[#6B755E] transition-colors duration-200 ease-out pt-3 border-t border-[#F0E9DD]">
-                    Explore collection
-                    <ArrowRight className="size-4 stroke-[1.5] transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Product Grid */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-[#FAF6EF]">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-5">
-          <div className="flex items-center justify-between mb-6 sm:mb-10">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-light text-slate-900">New Arrivals</h2>
-            <Link to="/shop" className="group flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
-              View All
-              <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">arrow_forward</span>
+            <Link to="/about" className={btnPrimaryOutline}>
+              READ MORE
             </Link>
           </div>
-
-          {/* Category Filters */}
-          <div className="flex flex-wrap gap-2 mb-8 sm:mb-10">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveFilter(cat)}
-                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 ${
-                  activeFilter === cat
-                    ? 'bg-primary text-white shadow-md'
-                    : 'bg-[#e7f3eb] text-[#0d1b12] hover:bg-primary/20'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-x-3 sm:gap-x-6 gap-y-7 sm:gap-y-12">
-            {filtered.map((product, i) => (
-              <motion.div
-                key={product._id || i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.5, delay: i * 0.08 } } }}
-              >
-                <Link to={`/product/${product.slug}`} className="group block">
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-slate-100 mb-2 sm:mb-4">
-                    {product.isBestseller && (
-                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-white/90 backdrop-blur text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-slate-900">
-                        Best Seller
-                      </span>
-                    )}
-                    {product.isNewArrival && (
-                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 bg-primary text-white backdrop-blur text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded">
-                        New
-                      </span>
-                    )}
-                    <img
-                      src={product.images?.[0]}
-                      alt={product.name}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    {(() => {
-                      const isWishlisted = cart.items?.some((item) => item.productId === product._id);
-                      return (
-                        <button
-                          type="button"
-                          onClick={(e) => handleQuickAdd(e, product)}
-                          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-                          aria-pressed={isWishlisted}
-                          className={`absolute bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-3.5 h-9 sm:h-10 flex items-center justify-center gap-1.5 rounded-full border shadow-md transition-all duration-300 z-10 ${
-                            isWishlisted
-                              ? 'px-3 bg-primary text-white border-primary opacity-100 translate-y-0'
-                              : 'w-9 sm:w-10 bg-white/95 border-black/5 text-slate-900 opacity-100 translate-y-0 sm:opacity-0 sm:translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-primary hover:text-white hover:border-primary'
-                          }`}
-                        >
-                          <Heart className={`w-4 h-4 shrink-0 ${isWishlisted ? 'fill-current' : 'stroke-[1.75]'}`} />
-                          {isWishlisted && (
-                            <span className="text-[11px] sm:text-xs font-semibold whitespace-nowrap">
-                              Added to Wishlist
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })()}
-                    {/* Eco badge */}
-                    <span className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10 bg-primary/90 backdrop-blur text-white text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded flex items-center gap-0.5 sm:gap-1">
-                      <span className="material-symbols-outlined text-[11px] sm:text-xs">eco</span> Eco
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-widest mb-1">{product.collection}</p>
-                    <h3 className="text-sm sm:text-lg font-medium text-slate-900 group-hover:text-primary transition-colors line-clamp-1">{product.name}</h3>
-                    <div className="flex flex-wrap items-center gap-1 sm:gap-2 mt-1">
-                      <p className="text-xs sm:text-sm font-semibold text-slate-700">From {formatPrice(product.basePrice)}</p>
-                      {product.originalPrice && product.originalPrice > product.basePrice && (
-                        <p className="text-xs text-slate-400 line-through">{formatPrice(product.originalPrice)}</p>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* Customize Section */}
-      <section className="relative py-16 sm:py-24 md:py-28 bg-[#0A2E18] text-white overflow-hidden">
-        <div className="absolute top-0 right-0 w-1/3 h-full opacity-10 pointer-events-none">
-          <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-            <pattern id="pattern-circles" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
-              <circle cx="20" cy="20" r="1.5" fill="#ffffff" />
-            </pattern>
-            <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-circles)" />
-          </svg>
+      {/* 3. Shop Collection / Overlapping Photo Split */}
+      <section className="relative bg-[#F1EEEA] overflow-hidden lg:min-h-[760px] xl:min-h-[840px] lg:flex lg:items-center">
+        <div className="hidden lg:block absolute inset-y-0 right-0 w-[42%] xl:w-[44%] overflow-hidden bg-[#FFFFFF] rounded-none">
+          <img
+            src={SHOP_BACK_IMAGE}
+            alt="Hand-knotted rug styled in a warm living corner"
+            decoding="async"
+            className="h-full w-full object-cover object-bottom origin-top-left scale-[1.06] rounded-none"
+          />
         </div>
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 relative z-10">
-          <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
-            <div className="w-full lg:w-1/2">
-              <span className="text-primary font-bold tracking-[0.2em] uppercase text-xs sm:text-sm mb-3 sm:mb-4 block">Customization Service</span>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-light mb-6 sm:mb-8 leading-tight">
-                Designed by You, <br />
-                <span className="italic text-white/80 font-serif">Crafted by Masters.</span>
-              </h2>
-              <div className="space-y-6 sm:space-y-8">
-                <div className="flex gap-4 sm:gap-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
-                    <span className="material-symbols-outlined">palette</span>
-                  </div>
-                  <div>
-                    <h4 className="text-lg sm:text-xl font-medium mb-1.5 sm:mb-2">Color Match</h4>
-                    <p className="text-white/60 font-light text-sm sm:text-base leading-relaxed">Choose from over 2,000 distinct wool and silk dyes to perfectly match your interior palette.</p>
-                  </div>
-                </div>
-                <div className="flex gap-4 sm:gap-6">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-primary/30 flex items-center justify-center shrink-0 bg-primary/10 text-primary">
-                    <span className="material-symbols-outlined">straighten</span>
-                  </div>
-                  <div>
-                    <h4 className="text-lg sm:text-xl font-medium mb-1.5 sm:mb-2">Perfect Sizing</h4>
-                    <p className="text-white/60 font-light text-sm sm:text-base leading-relaxed">Whether it's a grand hallway or a cozy nook, we loom specifically to your dimensions.</p>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-8 sm:mt-12">
-                <Link to="/customize" className="bg-white text-[#0A2E18] hover:bg-primary hover:text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-lg font-bold tracking-wide transition-colors duration-300 uppercase text-xs sm:text-sm inline-block">
-                  Consult a Designer
-                </Link>
-              </div>
-            </div>
-            <div className="w-full lg:w-1/2">
-              <div className="relative max-w-[600px] mx-auto lg:ml-auto">
-                <div className="relative z-10 aspect-square rounded-lg overflow-hidden border border-white/10 shadow-2xl">
-                  <img
-                    src="https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237810/world-weave-rugs/customize-showcase.jpg"
-                    alt="Custom emerald green hand-knotted rug in a cozy reading corner"
-                    decoding="async"
-                    className="w-full h-full object-cover object-center"
-                  />
-                </div>
-                <div className="absolute top-6 -right-6 w-full h-full border border-primary/30 rounded-lg -z-0 hidden lg:block"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Editorial / Journal Teaser */}
-      <section className="py-16 sm:py-24 bg-[#FAF6EF] border-b border-[#E7DFD3]">
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-5">
-          <div className="flex items-center justify-between mb-10 sm:mb-16">
-            <h2 className="text-2xl sm:text-3xl font-light text-slate-900">From The Journal</h2>
-            <Link to="/journal" className="group flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
-              View All
-              <span className="material-symbols-outlined text-lg transition-transform group-hover:translate-x-1">arrow_forward</span>
+        <div className="relative z-10 w-full px-5 sm:px-[6%] lg:px-[7%] py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+          <div className="lg:col-span-5 max-w-xl">
+            <h6 className="text-[14px] md:text-[16px] font-normal leading-[1.25] tracking-[2px] uppercase text-[#A47E62] mb-4">
+              SHOP COLLECTION
+            </h6>
+            <h3 className="font-['Abril_Fatface',serif] font-normal text-[28px] md:text-[39px] lg:text-[46px] leading-[1.15] text-[#111318] mb-5">
+              Anchor every room with handcrafted rugs from World Weave
+            </h3>
+            <p className="text-[14px] md:text-[16px] leading-[1.65] text-[#5F646F] mb-8">
+              We believe the right hand-knotted rug transforms a room, setting the mood and bringing quiet warmth underfoot.
+            </p>
+            <Link to="/shop" className={btnPrimaryOutline}>
+              SHOP NOW
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {[
-              { cat: 'Craftsmanship', title: 'Handknotted Rugs: The Oldest Weaving Method', desc: 'Knotted-pile carpets have piles made from the cut ends of warp-weft knots. Each knot is tied individually by hand, creating pieces that last generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237811/world-weave-rugs/journal-1.jpg', position: 'object-center' },
-              { cat: 'Interior Trends', title: 'Minimalism in 2025: Texture over Color', desc: 'Discover how leading designers are using high-pile rugs to add warmth to minimalist spaces without adding visual clutter.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237812/world-weave-rugs/journal-2.jpg', position: 'object-[50%_70%]' },
-              { cat: 'Care Guide', title: 'Preserving the Knot: Hand-knotted Rug Care', desc: 'Essential tips for maintaining the vibrancy and structural integrity of your luxury heirloom pieces for generations.', img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237813/world-weave-rugs/journal-3.jpg', position: 'object-[50%_35%]' },
-            ].map((article, i) => (
-              <Link to="/journal" key={i} className="group bg-white rounded-xl overflow-hidden border border-slate-200 shadow-md hover:shadow-xl hover:border-slate-300 transition-all">
-                <div className="aspect-[4/3] overflow-hidden">
-                  <img src={article.img} alt={article.title} decoding="async" className={`w-full h-full object-cover ${article.position} transition-transform duration-700 group-hover:scale-110`} />
-                </div>
-                <div className="p-5 sm:p-6">
-                  <span className="text-primary text-xs font-bold uppercase tracking-widest mb-2 block">{article.cat}</span>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-primary transition-colors line-clamp-2">{article.title}</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed line-clamp-2 mb-3">{article.desc}</p>
-                  <span className="text-xs font-bold text-primary group-hover:underline">Read More →</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Sustainability Section */}
-      <section className="py-16 sm:py-24 md:py-28 bg-[#FAF6EF] border-b border-[#E7DFD3] overflow-hidden">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
-          <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
-            {/* Image side */}
-            <div className="w-full lg:w-1/2 relative mb-2 lg:mb-0">
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
+          <div className="lg:col-span-7 lg:flex lg:justify-start lg:pl-2 xl:pl-4 lg:pt-12">
+            <div className="hidden lg:block w-full max-w-[350px] xl:max-w-[390px] aspect-[4/5] overflow-hidden bg-[#F1EEEA] border-[6px] lg:border-[8px] border-[#F1EEEA] rounded-none shadow-none">
+              <img
+                src={SHOP_FRONT_IMAGE}
+                alt="Dark charcoal and bronze medallion hand-knotted rug"
+                decoding="async"
+                className="w-full h-full object-cover object-left-top origin-top-left scale-[1.08] rounded-none"
+              />
+            </div>
+            <div className="lg:hidden grid grid-cols-2 gap-4">
+              <div className="aspect-[4/5] overflow-hidden bg-[#FFFFFF] rounded-none">
                 <img
-                  src="https://res.cloudinary.com/dhyjy3pnz/image/upload/q_auto:best,f_auto/v1796237814/world-weave-rugs/sustainability-showcase.jpg"
-                  alt="Family relaxing together on an eco-friendly hand-knotted rug"
+                  src={SHOP_FRONT_IMAGE}
+                  alt="Dark charcoal and bronze medallion hand-knotted rug"
                   decoding="async"
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-left-top origin-top-left scale-[1.08] rounded-none"
                 />
               </div>
-              {/* Floating stat card */}
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="absolute bottom-3 right-3 sm:-bottom-5 sm:right-4 bg-white rounded-xl shadow-xl border border-gray-100 p-3.5 sm:p-5 w-44 sm:w-56"
-              >
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-primary text-lg sm:text-2xl">forest</span>
-                  </div>
-                  <div>
-                    <p className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">12,000+</p>
-                    <p className="text-[11px] text-slate-500">Trees planted this year</p>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-
-            {/* Content side */}
-            <div className="w-full lg:w-1/2">
-              <span className="text-primary font-bold tracking-[0.2em] uppercase text-sm mb-4 block flex items-center gap-2">
-                <span className="material-symbols-outlined text-lg">eco</span>
-                Our Commitment
-              </span>
-              <h2 className="text-2xl sm:text-3xl md:text-5xl font-light text-slate-900 mb-6 leading-tight">
-                Luxury That <br />
-                <span className="italic font-serif">Loves the Planet</span>
-              </h2>
-              <p className="text-slate-600 leading-relaxed mb-8">
-                Every rug we create is a promise — to the artisan who weaves it, to the home it graces, and to the earth it comes from. We use only natural, biodegradable materials and plant-based dyes.
-              </p>
-
-              <div className="space-y-5 mb-10">
-                {[
-                  { icon: 'spa', title: 'Organic Materials', desc: '100% natural wool, silk, jute, and cotton — no synthetics, ever.' },
-                  { icon: 'water_drop', title: 'Water Conservation', desc: 'Our dyeing process uses 60% less water than industry standard.' },
-                  { icon: 'groups', title: 'Fair Wages', desc: 'Every artisan earns above living wage with healthcare benefits.' },
-                  { icon: 'package_2', title: 'Plastic-Free Shipping', desc: 'Recycled kraft paper and biodegradable packaging only.' },
-                ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true }}
-                    variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.4, delay: i * 0.1 } } }}
-                    className="flex gap-4 group"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                      <span className="material-symbols-outlined text-lg text-primary group-hover:text-white transition-colors">{item.icon}</span>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{item.title}</h4>
-                      <p className="text-slate-500 text-sm">{item.desc}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-4">
-                <div className="flex items-center gap-2 bg-[#e8f5e9] rounded-full px-4 py-2">
-                  <span className="material-symbols-outlined text-primary text-sm">verified</span>
-                  <span className="text-xs font-bold text-slate-700">Ethically Certified</span>
-                </div>
-                <div className="flex items-center gap-2 bg-[#e8f5e9] rounded-full px-4 py-2">
-                  <span className="material-symbols-outlined text-primary text-sm">verified</span>
-                  <span className="text-xs font-bold text-slate-700">Safe Materials</span>
-                </div>
-                <div className="flex items-center gap-2 bg-[#e8f5e9] rounded-full px-4 py-2">
-                  <span className="material-symbols-outlined text-primary text-sm">verified</span>
-                  <span className="text-xs font-bold text-slate-700">Carbon Neutral</span>
-                </div>
+              <div className="aspect-[4/5] overflow-hidden bg-[#FFFFFF] rounded-none">
+                <img
+                  src={SHOP_BACK_IMAGE}
+                  alt="Hand-knotted rug styled in a warm living corner"
+                  decoding="async"
+                  className="h-full w-full object-cover object-center rounded-none"
+                />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Testimonials — Dynamic from DB */}
-      {reviews.length > 0 && (
-        <section className="py-16 sm:py-24 bg-[#FAF6EF]">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
-            <div className="text-center mb-12 sm:mb-16">
-              <span className="text-primary font-bold tracking-[0.2em] uppercase text-sm mb-3 block">Testimonials</span>
-              <h2 className="text-2xl sm:text-3xl md:text-5xl font-light text-slate-900 mb-4">What Our Customers Say</h2>
-              <div className="h-1 w-20 bg-primary mx-auto"></div>
+      {/* 4. Full-Width Dark Photo Banner #1 (Bespoke Studio / Custom Weaves) */}
+      <section
+        className="relative w-full min-h-[680px] lg:min-h-[82vh] flex items-center py-28 lg:py-36 bg-[#111318] bg-cover bg-no-repeat bg-left-bottom bg-scroll lg:bg-fixed"
+        style={{ backgroundImage: `url('${BANNER_ONE_IMAGE}')` }}
+      >
+        <div className="absolute inset-0 bg-[#111318]/25" aria-hidden="true" />
+        <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-14 relative z-10">
+          <div className="md:pl-[50%]">
+            <h6 className="text-[14px] md:text-[16px] font-normal leading-[1.25] tracking-[2px] uppercase text-[#FFFFFF] mb-3">
+              BESPOKE STUDIO
+            </h6>
+            <h2 className="font-['Abril_Fatface',serif] font-normal text-[27px] md:text-[45px] lg:text-[68px] leading-[0.85] uppercase text-[#FFFFFF] mb-6">
+              CUSTOM WEAVES
+            </h2>
+            <p className="text-[14px] md:text-[16px] leading-[1.65] text-[#FFFFFF]/85 mb-8">
+              Tailor dimensions, pile height, motifs, and dyed wool or silk yarns to craft a rug made for your exact space.
+            </p>
+            <Link to="/customize" className={btnInverseOutline}>
+              EXPLORE STUDIO
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Trending Now (4-Column Product Grid) */}
+      <section id="collections" className="scroll-mt-24 pt-16 md:pt-24 pb-16 md:pb-24 bg-[#F1EEEA]">
+        <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="text-center mb-10 lg:mb-12">
+            <h6 className="text-[13px] md:text-[14px] font-normal leading-[1.25] tracking-[0.18em] uppercase text-[#A47E62] mb-2">
+              POPULAR PRODUCTS
+            </h6>
+            <h2 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight uppercase text-[#111318]">
+              TRENDING NOW
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+            {products.slice(0, 4).map((product) => (
+              <ProductCard
+                key={product._id || product.slug}
+                product={product}
+                formatPrice={formatPrice}
+                onQuickAdd={handleQuickAdd}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Quality Craftsmanship (Staggered 50/50 Editorial Split) */}
+      <section className="bg-[#F1EEEA]">
+        <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 pt-24 md:pt-32 pb-0 relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-0 items-stretch">
+            <div className="md:text-right md:pr-12 lg:pr-16 pb-6 md:pb-8 md:border-r md:border-black/[0.11]">
+              <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.18em] uppercase text-[#A47E62] mb-2">
+                QUALITY CRAFTSMANSHIP
+              </h6>
+              <h2 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.05] uppercase text-[#111318]">
+                DIVERSE RANGE OF HANDLOOM RUGS
+              </h2>
             </div>
-            <TestimonialMarquee reviews={reviews} fadeFromClass="from-[#FAF6EF]" />
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
-              <button
-                onClick={() => { setShowReviewModal(true); setReviewSubmitted(false); }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary hover:bg-primary/90 text-white text-sm font-bold uppercase tracking-widest transition-all shadow-lg shadow-primary/20"
-              >
-                <span className="material-symbols-outlined text-lg">edit</span>
-                Write a Review
-              </button>
-              <Link to="/about" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-primary hover:text-slate-900 transition-colors">
-                Read All Reviews
-                <span className="material-symbols-outlined text-lg">arrow_forward</span>
-              </Link>
+            <div className="md:pl-12 lg:pl-16 md:pt-28 lg:pt-36 pb-10 md:pb-12">
+              <p className="max-w-[400px] text-[14px] lg:text-[15px] leading-[1.7] text-[#5F646F]">
+                From hand-knotted Kashmir silk to New Zealand wool and flatweave kilims, our collection brings together heirloom materials, diverse weaves, and timeless proportions for every room.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Featured Piece Spotlight (50/50 Split) */}
+      {featured && (
+        <section className="bg-[#F1EEEA] pb-0 relative z-20">
+          <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 relative z-20">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-start relative z-20">
+              <div className="relative z-10 mb-0 bg-[#FFFFFF] rounded-none shadow-none p-10 lg:p-12 flex flex-col items-center justify-center text-center lg:h-[520px]">
+                <Link
+                  to={`/product/${featured.slug}`}
+                  className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2"
+                >
+                  <img
+                    src={getProductImage(featured)}
+                    alt={featured.name}
+                    decoding="async"
+                    className="h-[210px] lg:h-[240px] w-auto mx-auto object-contain mb-5 rounded-none"
+                  />
+                  <h3 className="font-['Abril_Fatface',serif] font-normal text-[28px] lg:text-[36px] leading-[1.15] text-[#111318] mb-3">
+                    {featured.name}
+                  </h3>
+                  <p className="text-[14px] lg:text-[15px] leading-[1.65] text-[#5F646F] max-w-[420px] mx-auto mb-4">
+                    {featured.shortDescription}
+                  </p>
+                  <p className="text-[16px] lg:text-[17px] text-[#5F646F] font-medium">
+                    {formatPrice(featured.basePrice)}
+                  </p>
+                </Link>
+              </div>
+              <div className="relative z-30 w-full overflow-hidden rounded-none shadow-none h-[380px] sm:h-[440px] lg:h-[480px] lg:mt-20 -mb-24 sm:-mb-32 lg:-mb-36 bg-[#FFFFFF]">
+                <img
+                  src={SPOTLIGHT_LIFESTYLE_IMAGE}
+                  alt="Master artisan hand-knotting a wool rug on a traditional loom"
+                  decoding="async"
+                  className="w-full h-full object-cover object-[center_72%] rounded-none"
+                />
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Write a Review Modal */}
-      <AnimatePresence>
-        {showReviewModal && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 z-50" onClick={() => setShowReviewModal(false)} />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+      {/* 8. Dark Photo Banner #2 (Discover Your Perfect Rug) */}
+      <section
+        className="relative z-10 w-full min-h-[680px] lg:min-h-[82vh] flex items-center justify-center pt-32 lg:pt-44 pb-28 lg:pb-36 bg-[#111318] bg-cover bg-no-repeat bg-center bg-scroll lg:bg-fixed"
+        style={{ backgroundImage: `url('${BANNER_TWO_IMAGE}')` }}
+      >
+        <div className="absolute inset-0 bg-[#111318]/35" aria-hidden="true" />
+        <div className="max-w-[1060px] mx-auto px-5 sm:px-8 text-center relative z-10">
+          <h6 className="text-[13px] font-normal leading-[1.25] tracking-[0.18em] uppercase text-[#FFFFFF]/90 mb-3">
+            DISCOVER YOUR PERFECT RUG
+          </h6>
+          <h2 className="font-['Abril_Fatface',serif] font-normal text-3xl sm:text-5xl lg:text-[64px] xl:text-[68px] leading-[0.92] uppercase text-[#FFFFFF] mb-8">
+            DISCOVER A WORLD OF POSSIBILITIES AND DESIGNS THAT MATCH YOUR STYLE
+          </h2>
+          <Link to="/shop" className={btnInverseOutline}>
+            SHOP NOW
+          </Link>
+        </div>
+      </section>
+
+      {/* 9. The Collection (8-Product Grid) */}
+      <section className="py-16 md:py-24 bg-[#F1EEEA]">
+        <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="text-center mb-10 lg:mb-12">
+            <h6 className="text-[13px] md:text-[14px] font-normal leading-[1.25] tracking-[0.18em] uppercase text-[#A47E62] mb-2">
+              ALL WEAVES
+            </h6>
+            <h2 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight uppercase text-[#111318]">
+              THE COLLECTION
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+            {collectionProducts.map((product) => (
+              <ProductCard
+                key={product._id || product.slug}
+                product={product}
+                formatPrice={formatPrice}
+                onQuickAdd={handleQuickAdd}
+              />
+            ))}
+          </div>
+          <div className="mt-12 lg:mt-16 text-center">
+            <Link to="/shop" className={btnPrimaryOutline}>
+              VIEW ALL
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 10. Trade & B2B Dark Banner */}
+      <section
+        className="relative rounded-none shadow-none bg-[#111318] bg-cover bg-no-repeat bg-center bg-scroll lg:bg-fixed min-h-[560px] lg:min-h-[640px] flex items-center py-24 md:py-32"
+        style={{ backgroundImage: `url('${BANNER_THREE_IMAGE}')` }}
+      >
+        <div className="absolute inset-0 bg-[#111318]/35" aria-hidden="true" />
+        <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-14 relative z-10">
+          <div className="md:pr-[50%]">
+            <h6 className="text-[13px] font-normal leading-[1.25] tracking-[0.18em] uppercase text-[#FFFFFF]/85 mb-3">
+              TRADE &amp; HOSPITALITY
+            </h6>
+            <h2 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-5xl lg:text-[54px] leading-[1.08] uppercase text-[#FFFFFF] mb-5">
+              EXPLORE WORLD WEAVE
+            </h2>
+            <p className="text-[15px] leading-[1.7] text-[#FFFFFF]/90 max-w-[460px] mb-8">
+              Partner with our weaving house for bespoke rugs crafted for interior designers, architects, and hospitality projects worldwide.
+            </p>
+            <Link to="/b2b" className={btnInverseOutline}>
+              EXPLORE B2B
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials (Minimal Poppins Editorial Slider) */}
+      <section
+        className="bg-[#F1EEEA] border-t border-black/[0.11] py-28 md:py-36 lg:py-44"
+        onMouseEnter={() => setIsReviewPaused(true)}
+        onMouseLeave={() => setIsReviewPaused(false)}
+      >
+        <div className="max-w-[960px] mx-auto px-5 sm:px-8 text-center">
+          <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#A47E62] mb-3">
+            CLIENT VOICES
+          </h6>
+
+          <div
+            className="flex items-center justify-center gap-1 mb-7"
+            aria-label={`Rated ${currentReview.rating ?? 5} out of 5`}
+          >
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                className={`w-3.5 h-3.5 ${star <= (currentReview.rating ?? 5)
+                  ? 'fill-[#A47E62] text-[#A47E62]'
+                  : 'text-[#5F646F]/25'
+                  }`}
+              />
+            ))}
+          </div>
+
+          <blockquote className="font-['Poppins',sans-serif] font-normal text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.12] tracking-[-0.03em] text-[#111318]">
+            “{currentReview.text ?? currentReview.body ?? ''}”
+          </blockquote>
+
+          <div className="mt-10 inline-flex items-center gap-3.5 text-left">
+            <div
+              className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
+              aria-hidden="true"
             >
-            <div className="w-full max-w-lg bg-[#FAF6EF] rounded-2xl border border-[#E7DFD3] shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto pointer-events-auto">
-              <div className="relative bg-white px-6 sm:px-8 pt-7 pb-5 border-b border-[#E7DFD3]">
-                <button
-                  type="button"
-                  onClick={() => setShowReviewModal(false)}
-                  aria-label="Close review modal"
-                  className="absolute top-5 right-5 size-8 rounded-full flex items-center justify-center text-[#6B655C] hover:text-[#1C1917] hover:bg-[#FAF6EF] transition-colors"
-                >
-                  <X className="size-4" />
-                </button>
-                <span className="text-[#6B755E] text-[10px] font-medium tracking-[0.22em] uppercase block mb-1.5">
-                  Customer Feedback
-                </span>
-                <h3 className="font-serif text-2xl sm:text-[28px] font-light text-[#1C1917] tracking-wide leading-tight">
-                  Write a Review
-                </h3>
-                <p className="text-[#6B655C] text-xs sm:text-sm font-light mt-1">
-                  Share your experience with our handcrafted rugs
+              {getInitials(currentReview.name)}
+            </div>
+            <div>
+              <p className="text-[13px] font-medium text-[#111318] leading-tight">
+                {currentReview.name}
+              </p>
+              {(currentReview.role || currentReview.city || currentReview.product) && (
+                <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
+                  {currentReview.role || currentReview.city || currentReview.product}
                 </p>
-              </div>
-              {reviewSubmitted ? (
-                <div className="px-6 sm:px-8 py-12 text-center bg-white">
-                  <div className="w-14 h-14 rounded-full bg-[#6B755E]/10 flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle2 className="size-7 text-[#6B755E]" />
-                  </div>
-                  <h4 className="font-serif text-2xl font-light text-[#1C1917] mb-2">Thank You</h4>
-                  <p className="text-sm text-[#6B655C] font-light mb-6 max-w-xs mx-auto">
-                    Your review has been submitted and will appear after approval.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowReviewModal(false)}
-                    className="px-7 py-2.5 rounded-xl bg-[#1C1917] text-white text-xs font-medium uppercase tracking-[0.18em] hover:bg-[#6B755E] transition-colors"
-                  >
-                    Close
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleReviewSubmit} className="px-6 sm:px-8 py-6 space-y-5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        value={reviewForm.name}
-                        onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
-                        placeholder="e.g. Priya Sharma"
-                        required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
-                        Your Role / Title
-                      </label>
-                      <input
-                        type="text"
-                        value={reviewForm.role}
-                        onChange={(e) => setReviewForm({ ...reviewForm, role: e.target.value })}
-                        placeholder="e.g. Interior Designer"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C] mb-1.5">
-                      Your Review *
-                    </label>
-                    <textarea
-                      value={reviewForm.text}
-                      onChange={(e) => setReviewForm({ ...reviewForm, text: e.target.value })}
-                      placeholder="Tell us about your experience..."
-                      required
-                      rows={4}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E7DFD3] text-[#1C1917] placeholder:text-[#A8A095] focus:border-[#6B755E] focus:ring-2 focus:ring-[#6B755E]/15 outline-none transition-all text-sm resize-none"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between rounded-xl bg-white border border-[#E7DFD3] px-4 py-3">
-                    <label className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655C]">
-                      Rating *
-                    </label>
-                    <div className="flex items-center gap-1.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setReviewForm({ ...reviewForm, rating: star })}
-                          aria-label={`Rate ${star} out of 5`}
-                          className="p-0.5 transition-transform hover:scale-110"
-                        >
-                          <Star
-                            className={`size-5 ${
-                              star <= reviewForm.rating
-                                ? 'fill-[#C59B43] text-[#C59B43]'
-                                : 'text-[#D6CFC2]'
-                            }`}
-                          />
-                        </button>
-                      ))}
-                      <span className="ml-2 text-xs text-[#6B655C] font-medium">
-                        {reviewForm.rating}/5
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowReviewModal(false)}
-                      className="flex-1 px-4 py-3 rounded-xl border border-[#E7DFD3] bg-white text-xs font-medium uppercase tracking-[0.16em] text-[#6B655C] hover:text-[#1C1917] hover:border-[#C9BFA9] transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={reviewSubmitting}
-                      className="flex-1 px-4 py-3 rounded-xl bg-[#1C1917] hover:bg-[#6B755E] text-white text-xs font-medium uppercase tracking-[0.16em] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      {reviewSubmitting ? (
-                        <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Submitting...</>
-                      ) : (
-                        <><Send className="size-3.5" /> Submit Review</>
-                      )}
-                    </button>
-                  </div>
-                </form>
               )}
             </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+          </div>
 
-      {/* Newsletter */}
-      <section className="py-20 border-t border-[#E7DFD3] bg-[#FAF6EF]">
-        <div className="max-w-2xl mx-auto px-6 text-center">
+          {displayedReviews.length > 1 && (
+            <div className="mt-16 flex items-center justify-center gap-2">
+              {displayedReviews.map((review, idx) => (
+                <button
+                  key={review._id || idx}
+                  type="button"
+                  onClick={() => setActiveReview(idx)}
+                  aria-label={`Show testimonial ${idx + 1}`}
+                  aria-pressed={idx === safeReviewIndex}
+                  className="py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+                >
+                  <span
+                    className={
+                      idx === safeReviewIndex
+                        ? 'block w-10 h-[5px] rounded-full bg-[#111318] transition-all duration-300'
+                        : 'block w-[5px] h-[5px] rounded-full bg-[#111318]/25 hover:bg-[#111318]/50 transition-all duration-300'
+                    }
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={() => {
+                setShowReviewModal(true);
+                setReviewSubmitted(false);
+              }}
+              className="text-[12px] uppercase tracking-[0.14em] text-[#5F646F]/60 hover:text-[#111318] underline underline-offset-4 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+            >
+              WRITE A REVIEW
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 12. Newsletter (Join the Inner Circle) */}
+      <section className="bg-[#F1EEEA] border-t border-black/[0.11] py-24 md:py-32">
+        <div className="max-w-[750px] mx-auto px-5 sm:px-8 text-center">
+          <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#A47E62] mb-3">
+            THE INNER CIRCLE
+          </h6>
+          <h2 className="font-['Abril_Fatface',serif] font-normal text-4xl sm:text-5xl lg:text-[52px] leading-[1.1] text-[#111318] mb-4">
+            Join the Inner Circle
+          </h2>
+          <p className="text-[15px] leading-[1.7] text-[#5F646F] max-w-[520px] mx-auto mb-10">
+            Early access to new handloom weaves, studio notes, and private previews — plus 10% off your first order.
+          </p>
+
           {subscribed ? (
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="py-8">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                <span className="material-symbols-outlined text-3xl text-primary">check_circle</span>
-              </div>
-              <h3 className="text-2xl font-medium mb-2 text-slate-900">You're In!</h3>
-              <p className="text-slate-500">Welcome to the inner circle. Check your inbox for a 10% welcome discount.</p>
-            </motion.div>
+            <div className="py-4">
+              <p className="text-[12px] font-normal tracking-[0.18em] uppercase text-[#A47E62] mb-2">
+                THANK YOU FOR SUBSCRIBING
+              </p>
+              <p className="text-[14px] text-[#111318]">
+                Welcome to the inner circle. Check your inbox for your 10% welcome discount.
+              </p>
+            </div>
           ) : (
             <>
-              <span className="material-symbols-outlined text-4xl text-primary mb-4">mail</span>
-              <h3 className="text-2xl font-medium mb-2 text-slate-900">Join the Inner Circle</h3>
-              <p className="text-slate-600 mb-2">Subscribe for early access to new collections, exclusive offers, and design inspiration.</p>
-              <p className="text-primary font-bold text-sm mb-8">Get 10% off your first order</p>
-              <form className="flex flex-col sm:flex-row gap-3" onSubmit={(e) => { e.preventDefault(); if (email.trim()) { setSubscribed(true); setEmail(''); } }}>
+              <form
+                className="flex flex-col sm:flex-row items-stretch justify-center gap-3 max-w-[540px] mx-auto"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (email.trim()) {
+                    setSubscribed(true);
+                    setEmail('');
+                  }
+                }}
+              >
+                <label htmlFor="newsletter-email" className="sr-only">
+                  Your email address
+                </label>
                 <input
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary text-slate-900"
-                  placeholder="Your email address"
+                  id="newsletter-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Your email address"
                   required
+                  className="flex-1 bg-[#F9FAFB] rounded-[2px] border border-black/[0.11] px-4 py-3.5 text-[14px] text-[#111318] placeholder:text-[#5F646F]/60 focus:outline-none focus:border-[#A47E62]"
                 />
-                <button type="submit" className="bg-slate-900 text-white font-bold uppercase tracking-wider px-6 py-3 rounded-lg hover:bg-primary hover:text-white transition-colors">
-                  Subscribe
+                <button type="submit" className={`${btnPrimaryOutline} whitespace-nowrap`}>
+                  SUBSCRIBE
                 </button>
               </form>
-              <p className="text-xs text-slate-400 mt-4">No spam, ever. Unsubscribe anytime.</p>
+              <p className="text-[12px] text-[#5F646F]/60 mt-4">
+                No spam, ever. Unsubscribe anytime.
+              </p>
             </>
           )}
         </div>
       </section>
+
+      {showReviewModal && (
+        <div
+          className="fixed inset-0 z-50 bg-[#111318]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-modal-title"
+          onClick={() => setShowReviewModal(false)}
+        >
+          <div
+            className="bg-[#FFFFFF] rounded-none shadow-none border border-black/[0.11] w-full max-w-[540px] p-8 sm:p-11 relative max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowReviewModal(false)}
+              aria-label="Close review modal"
+              className="absolute top-6 right-6 p-1 text-[#5F646F] hover:text-[#111318] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3
+              id="review-modal-title"
+              className="font-['Abril_Fatface',serif] font-normal text-[28px] sm:text-[32px] leading-[1.15] text-[#111318] mb-2"
+            >
+              Write a Review
+            </h3>
+            <p className="text-[14px] text-[#5F646F] mb-6">
+              Share your experience with our handcrafted rugs.
+            </p>
+
+            {reviewSubmitted ? (
+              <div className="py-6 text-center">
+                <p className="text-[15px] leading-[1.7] text-[#5F646F] mb-8">
+                  Thank you — your review has been submitted and will appear after approval.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewModal(false)}
+                  className={btnPrimaryOutline}
+                >
+                  CLOSE
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleReviewSubmit} className="space-y-5">
+                <div>
+                  <label
+                    htmlFor="review-name"
+                    className="block uppercase text-[12px] tracking-[0.14em] text-[#5F646F] mb-1.5"
+                  >
+                    Your Name *
+                  </label>
+                  <input
+                    id="review-name"
+                    type="text"
+                    value={reviewForm.name}
+                    onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
+                    placeholder="e.g. Priya Sharma"
+                    required
+                    className="w-full bg-[#F9FAFB] rounded-[2px] border border-black/[0.11] px-4 py-3 text-[14px] text-[#111318] focus:outline-none focus:border-[#A47E62]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="review-role"
+                    className="block uppercase text-[12px] tracking-[0.14em] text-[#5F646F] mb-1.5"
+                  >
+                    Your Role / Title
+                  </label>
+                  <input
+                    id="review-role"
+                    type="text"
+                    value={reviewForm.role}
+                    onChange={(e) => setReviewForm({ ...reviewForm, role: e.target.value })}
+                    placeholder="e.g. Interior Designer"
+                    className="w-full bg-[#F9FAFB] rounded-[2px] border border-black/[0.11] px-4 py-3 text-[14px] text-[#111318] focus:outline-none focus:border-[#A47E62]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="review-text"
+                    className="block uppercase text-[12px] tracking-[0.14em] text-[#5F646F] mb-1.5"
+                  >
+                    Your Review *
+                  </label>
+                  <textarea
+                    id="review-text"
+                    value={reviewForm.text}
+                    onChange={(e) => setReviewForm({ ...reviewForm, text: e.target.value })}
+                    placeholder="Tell us about your experience..."
+                    required
+                    rows={4}
+                    className="w-full bg-[#F9FAFB] rounded-[2px] border border-black/[0.11] px-4 py-3 text-[14px] text-[#111318] focus:outline-none focus:border-[#A47E62] resize-none"
+                  />
+                </div>
+
+                <div>
+                  <span className="block uppercase text-[12px] tracking-[0.14em] text-[#5F646F] mb-2">
+                    Rating *
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewForm({ ...reviewForm, rating: star })}
+                        aria-label={`Rate ${star} out of 5`}
+                        className="p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+                      >
+                        <Star
+                          className={`w-5 h-5 ${star <= reviewForm.rating
+                            ? 'fill-[#A47E62] text-[#A47E62]'
+                            : 'text-[#5F646F]/30'
+                            }`}
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-[13px] text-[#5F646F]">{reviewForm.rating}/5</span>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={reviewSubmitting}
+                  className={`${btnPrimaryOutline} w-full text-center disabled:opacity-50`}
+                >
+                  {reviewSubmitting ? 'SUBMITTING...' : 'SUBMIT REVIEW'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

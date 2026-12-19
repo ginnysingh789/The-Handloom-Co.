@@ -38,6 +38,7 @@ export default {
         secondary: '#102216',
       },
       fontFamily: {
+        sans: ['Poppins', 'sans-serif'],
         display: ['Manrope', 'sans-serif'],
         body: ['Manrope', 'sans-serif'],
         serif: ['Cormorant Garamond', 'Georgia', 'serif'],
