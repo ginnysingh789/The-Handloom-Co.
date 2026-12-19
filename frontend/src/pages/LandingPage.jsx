@@ -371,10 +371,10 @@ export default function LandingPage() {
 
       {/* 7. Featured Piece Spotlight (50/50 Split) */}
       {featured && (
-        <section className="bg-[#F1EEEA] pb-0 relative z-20">
+        <section className="bg-[#F1EEEA] pb-16 lg:pb-24 relative z-20">
           <div className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 relative z-20">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-start relative z-20">
-              <div className="relative z-10 mb-0 bg-[#FFFFFF] rounded-none shadow-none p-10 lg:p-12 flex flex-col items-center justify-center text-center lg:h-[520px]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 items-end">
+              <div className="relative z-10 mb-0 bg-[#FFFFFF] rounded-none shadow-none p-10 lg:p-12 flex flex-col items-center justify-center text-center lg:h-[480px]">
                 <Link
                   to={`/product/${featured.slug}`}
                   className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] focus-visible:ring-offset-2"
@@ -396,7 +396,7 @@ export default function LandingPage() {
                   </p>
                 </Link>
               </div>
-              <div className="relative z-30 w-full overflow-hidden rounded-none shadow-none h-[380px] sm:h-[440px] lg:h-[480px] lg:mt-20 -mb-24 sm:-mb-32 lg:-mb-36 bg-[#FFFFFF]">
+              <div className="relative z-10 w-full overflow-hidden rounded-none shadow-none h-[380px] sm:h-[440px] lg:h-[480px] bg-[#FFFFFF]">
                 <img
                   src={SPOTLIGHT_LIFESTYLE_IMAGE}
                   alt="Master artisan hand-knotting a wool rug on a traditional loom"
@@ -411,7 +411,7 @@ export default function LandingPage() {
 
       {/* 8. Dark Photo Banner #2 (Discover Your Perfect Rug) */}
       <section
-        className="relative z-10 w-full min-h-[680px] lg:min-h-[82vh] flex items-center justify-center pt-32 lg:pt-44 pb-28 lg:pb-36 bg-[#111318] bg-cover bg-no-repeat bg-center bg-scroll lg:bg-fixed"
+        className="relative z-10 w-full min-h-[680px] lg:min-h-[82vh] flex items-center justify-center py-28 lg:py-36 bg-[#111318] bg-cover bg-no-repeat bg-center bg-scroll lg:bg-fixed"
         style={{ backgroundImage: `url('${BANNER_TWO_IMAGE}')` }}
       >
         <div className="absolute inset-0 bg-[#111318]/35" aria-hidden="true" />
