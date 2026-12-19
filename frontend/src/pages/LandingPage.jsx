@@ -188,9 +188,9 @@ export default function LandingPage() {
     if (isReviewPaused || displayedReviews.length <= 1) return;
     const id = setInterval(() => {
       setActiveReview((prev) => (prev + 1) % displayedReviews.length);
-    }, 6000);
+    }, 5000);
     return () => clearInterval(id);
-  }, [isReviewPaused, displayedReviews.length]);
+  }, [isReviewPaused, displayedReviews.length, activeReview]);
 
   return (
     <div className="bg-[#F1EEEA] text-[#5F646F] font-['Poppins',sans-serif]">
@@ -487,47 +487,62 @@ export default function LandingPage() {
         onMouseEnter={() => setIsReviewPaused(true)}
         onMouseLeave={() => setIsReviewPaused(false)}
       >
-        <div className="max-w-[960px] mx-auto px-5 sm:px-8 text-center">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center">
           <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#A47E62] mb-3">
             CLIENT VOICES
           </h6>
 
-          <div
-            className="flex items-center justify-center gap-1 mb-7"
-            aria-label={`Rated ${currentReview.rating ?? 5} out of 5`}
-          >
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star
-                key={star}
-                className={`w-3.5 h-3.5 ${star <= (currentReview.rating ?? 5)
-                  ? 'fill-[#A47E62] text-[#A47E62]'
-                  : 'text-[#5F646F]/25'
+          <div className="grid">
+            {displayedReviews.map((review, idx) => {
+              const active = idx === safeReviewIndex;
+              return (
+                <div
+                  key={review._id || idx}
+                  aria-hidden={!active}
+                  className={`col-start-1 row-start-1 flex flex-col items-center justify-center transition-opacity duration-300 ${
+                    active ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
-              />
-            ))}
-          </div>
+                >
+                  <div
+                    className="flex items-center justify-center gap-1 mb-7"
+                    aria-label={`Rated ${review.rating ?? 5} out of 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`w-3.5 h-3.5 ${star <= (review.rating ?? 5)
+                          ? 'fill-[#A47E62] text-[#A47E62]'
+                          : 'text-[#5F646F]/25'
+                          }`}
+                      />
+                    ))}
+                  </div>
 
-          <blockquote className="font-['Poppins',sans-serif] font-normal text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.12] tracking-[-0.03em] text-[#111318]">
-            “{currentReview.text ?? currentReview.body ?? ''}”
-          </blockquote>
+                  <blockquote className="font-['Poppins',sans-serif] text-xl sm:text-2xl lg:text-[32px] leading-[1.35] font-normal tracking-[-0.02em] text-[#111318]">
+                    “{review.text ?? review.body ?? ''}”
+                  </blockquote>
 
-          <div className="mt-10 inline-flex items-center gap-3.5 text-left">
-            <div
-              className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
-              aria-hidden="true"
-            >
-              {getInitials(currentReview.name)}
-            </div>
-            <div>
-              <p className="text-[13px] font-medium text-[#111318] leading-tight">
-                {currentReview.name}
-              </p>
-              {(currentReview.role || currentReview.city || currentReview.product) && (
-                <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
-                  {currentReview.role || currentReview.city || currentReview.product}
-                </p>
-              )}
-            </div>
+                  <div className="mt-10 inline-flex items-center gap-3.5 text-left">
+                    <div
+                      className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
+                      aria-hidden="true"
+                    >
+                      {getInitials(review.name)}
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-medium text-[#111318] leading-tight">
+                        {review.name}
+                      </p>
+                      {(review.role || review.city || review.product) && (
+                        <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
+                          {review.role || review.city || review.product}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           {displayedReviews.length > 1 && (

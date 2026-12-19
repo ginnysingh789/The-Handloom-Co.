@@ -191,9 +191,9 @@ export default function ProductDetailPage() {
     if (isReviewPaused || reviews.length <= 1) return;
     const id = setInterval(() => {
       setActiveReviewIdx((prev) => (prev + 1) % reviews.length);
-    }, 6000);
+    }, 5000);
     return () => clearInterval(id);
-  }, [isReviewPaused, reviews.length]);
+  }, [isReviewPaused, reviews.length, activeReviewIdx]);
 
   const safeReviewIdx = reviews.length > 0 ? activeReviewIdx % reviews.length : 0;
   const activeReview = reviews.length > 0 ? reviews[safeReviewIdx] : null;
@@ -743,48 +743,63 @@ export default function ProductDetailPage() {
         onMouseEnter={() => setIsReviewPaused(true)}
         onMouseLeave={() => setIsReviewPaused(false)}
       >
-        <div className="max-w-[960px] mx-auto px-5 sm:px-8 text-center">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center">
           <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#A47E62] mb-3">
             CLIENT VOICES
           </h6>
 
           {activeReview ? (
             <>
-              <div
-                className="flex items-center justify-center gap-1 mb-7"
-                aria-label={`Rated ${activeReview.rating ?? 5} out of 5`}
-              >
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    className={`w-3.5 h-3.5 ${
-                      star <= (Number(activeReview.rating) || 5)
-                        ? 'fill-[#A47E62] text-[#A47E62]'
-                        : 'text-[#5F646F]/25'
-                    }`}
-                  />
-                ))}
-              </div>
+              <div className="grid">
+                {reviews.map((rev, idx) => {
+                  const active = idx === safeReviewIdx;
+                  return (
+                    <div
+                      key={rev._id || idx}
+                      aria-hidden={!active}
+                      className={`col-start-1 row-start-1 flex flex-col items-center justify-center transition-opacity duration-300 ${
+                        active ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                      }`}
+                    >
+                      <div
+                        className="flex items-center justify-center gap-1 mb-7"
+                        aria-label={`Rated ${rev.rating ?? 5} out of 5`}
+                      >
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`w-3.5 h-3.5 ${
+                              star <= (Number(rev.rating) || 5)
+                                ? 'fill-[#A47E62] text-[#A47E62]'
+                                : 'text-[#5F646F]/25'
+                            }`}
+                          />
+                        ))}
+                      </div>
 
-              <blockquote className="font-['Poppins',sans-serif] font-normal text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.12] tracking-[-0.03em] text-[#111318]">
-                “{activeReview.text ?? activeReview.body ?? ''}”
-              </blockquote>
+                      <blockquote className="font-['Poppins',sans-serif] text-xl sm:text-2xl lg:text-[32px] leading-[1.35] font-normal tracking-[-0.02em] text-[#111318]">
+                        “{rev.text ?? rev.body ?? ''}”
+                      </blockquote>
 
-              <div className="mt-10 inline-flex items-center gap-3.5 text-left">
-                <div
-                  className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
-                  aria-hidden="true"
-                >
-                  {getInitials(activeReview.name)}
-                </div>
-                <div>
-                  <p className="text-[13px] font-medium text-[#111318] leading-tight">
-                    {activeReview.name}
-                  </p>
-                  <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
-                    {activeReview.headline || 'Customer'}
-                  </p>
-                </div>
+                      <div className="mt-10 inline-flex items-center gap-3.5 text-left">
+                        <div
+                          className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
+                          aria-hidden="true"
+                        >
+                          {getInitials(rev.name)}
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-medium text-[#111318] leading-tight">
+                            {rev.name}
+                          </p>
+                          <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
+                            {rev.headline || 'Customer'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {reviews.length > 1 && (
