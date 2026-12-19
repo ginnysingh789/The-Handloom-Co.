@@ -739,32 +739,26 @@ export default function ProductDetailPage() {
       {/* Section 5: Client Voices — Editorial Quote Carousel */}
       <section
         id="reviews"
-        className="py-24 sm:py-32 lg:py-36 bg-[#F1EEEA] border-t border-black/[0.11]"
+        className="bg-[#F1EEEA] border-t border-black/[0.11] py-28 md:py-36 lg:py-44"
         onMouseEnter={() => setIsReviewPaused(true)}
         onMouseLeave={() => setIsReviewPaused(false)}
       >
-        <div className="max-w-[920px] mx-auto px-5 sm:px-8 text-center">
-          <p className="text-[11px] tracking-[0.22em] uppercase text-[#A47E62] mb-2">
+        <div className="max-w-[960px] mx-auto px-5 sm:px-8 text-center">
+          <h6 className="text-[12px] font-normal leading-[1.25] tracking-[0.2em] uppercase text-[#A47E62] mb-3">
             CLIENT VOICES
-          </p>
-
-          {reviews.length > 0 && averageRating && (
-            <p className="text-xs text-[#6B6660] mb-4">
-              {averageRating} Rating · {reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}
-            </p>
-          )}
+          </h6>
 
           {activeReview ? (
             <>
               <div
                 className="flex items-center justify-center gap-1 mb-7"
-                aria-label={`Rated ${activeReview.rating || 5} out of 5`}
+                aria-label={`Rated ${activeReview.rating ?? 5} out of 5`}
               >
-                {[1, 2, 3, 4, 5].map((s) => (
+                {[1, 2, 3, 4, 5].map((star) => (
                   <Star
-                    key={s}
+                    key={star}
                     className={`w-3.5 h-3.5 ${
-                      s <= (Number(activeReview.rating) || 5)
+                      star <= (Number(activeReview.rating) || 5)
                         ? 'fill-[#A47E62] text-[#A47E62]'
                         : 'text-[#5F646F]/25'
                     }`}
@@ -772,43 +766,43 @@ export default function ProductDetailPage() {
                 ))}
               </div>
 
-              <blockquote className="font-sans text-2xl sm:text-3xl lg:text-4xl font-normal leading-snug text-[#111318] max-w-[780px] mx-auto">
-                “{activeReview.text}”
+              <blockquote className="font-['Poppins',sans-serif] font-normal text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.12] tracking-[-0.03em] text-[#111318]">
+                “{activeReview.text ?? activeReview.body ?? ''}”
               </blockquote>
 
               <div className="mt-10 inline-flex items-center gap-3.5 text-left">
                 <div
-                  className="w-10 h-10 bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-xs font-medium rounded-none shrink-0"
+                  className="w-11 h-11 rounded-full bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-[13px] font-medium shrink-0"
                   aria-hidden="true"
                 >
                   {getInitials(activeReview.name)}
                 </div>
                 <div>
-                  <p className="font-sans text-sm font-semibold text-[#111318] leading-tight">
+                  <p className="text-[13px] font-medium text-[#111318] leading-tight">
                     {activeReview.name}
                   </p>
-                  <p className="text-xs text-[#6B6660] leading-tight mt-0.5">
+                  <p className="text-[12px] text-[#5F646F]/75 leading-tight mt-0.5">
                     {activeReview.headline || 'Customer'}
                   </p>
                 </div>
               </div>
 
               {reviews.length > 1 && (
-                <div className="mt-12 flex items-center justify-center gap-2">
+                <div className="mt-16 flex items-center justify-center gap-2">
                   {reviews.map((rev, idx) => (
                     <button
                       key={rev._id || idx}
                       type="button"
                       onClick={() => setActiveReviewIdx(idx)}
-                      aria-label={`Show review ${idx + 1}`}
+                      aria-label={`Show testimonial ${idx + 1}`}
                       aria-pressed={idx === safeReviewIdx}
                       className="py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
                     >
                       <span
                         className={
                           idx === safeReviewIdx
-                            ? 'block w-8 h-[3px] bg-[#111318] rounded-none transition-all duration-200'
-                            : 'block w-2 h-[3px] bg-[#111318]/20 hover:bg-[#111318]/50 rounded-none transition-all duration-200'
+                            ? 'block w-10 h-[5px] rounded-full bg-[#111318] transition-all duration-300'
+                            : 'block w-[5px] h-[5px] rounded-full bg-[#111318]/25 hover:bg-[#111318]/50 transition-all duration-300'
                         }
                       />
                     </button>
@@ -818,10 +812,10 @@ export default function ProductDetailPage() {
             </>
           ) : (
             <div className="py-6">
-              <p className="font-sans text-2xl sm:text-3xl font-normal text-[#111318]">
+              <p className="font-['Poppins',sans-serif] text-2xl sm:text-3xl font-normal text-[#111318]">
                 Be the first to share your thoughts
               </p>
-              <p className="mt-2 text-sm text-[#6B6660]">
+              <p className="mt-2 text-sm text-[#5F646F]/75">
                 No customer reviews yet for {product.name}.
               </p>
             </div>
@@ -831,7 +825,7 @@ export default function ProductDetailPage() {
             <button
               type="button"
               onClick={() => setShowReviewForm(true)}
-              className="text-[11px] tracking-[0.2em] uppercase text-[#6B6660] underline underline-offset-4 hover:text-[#111318] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+              className="text-[12px] uppercase tracking-[0.14em] text-[#5F646F]/60 hover:text-[#111318] underline underline-offset-4 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
             >
               WRITE A REVIEW
             </button>
