@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Heart,
   Star,
-  Calendar,
-  Truck,
-  Sparkles,
-  Leaf,
-  ChevronDown,
+  Plus,
+  Minus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   X,
   MessageCircle,
@@ -17,35 +17,6 @@ import { staticProducts, staticAddons } from '../data/products';
 import { useCart } from '../context/CartContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { getCachedSettings } from '../utils/contactConfig';
-import { InfiniteSlider } from '@/components/ui/logo-marquee';
-
-const FEATURE_CARDS = [
-  {
-    title: 'A real heirloom',
-    desc: 'Soft, textural, and substantial underfoot — hand-knotted to stay beautiful for generations.',
-    img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955281/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_18.jpg',
-  },
-  {
-    title: 'Artisan precision',
-    desc: 'Each knot tied individually by master weavers using centuries-old handloom traditions.',
-    img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955283/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_19.jpg',
-  },
-  {
-    title: 'Elevated designs',
-    desc: 'Traditional Persian florals, modern minimalist textures, and everything in between.',
-    img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955288/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_26.jpg',
-  },
-  {
-    title: 'Natural materials',
-    desc: 'Pure New Zealand wool, lustrous mulberry silk, and plant-based dyes woven without synthetics.',
-    img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955284/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_22.jpg',
-  },
-  {
-    title: 'Thoughtfully crafted',
-    desc: 'Ethically sourced from master weaver communities with insured, plastic-free global delivery.',
-    img: 'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955279/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_15.jpg',
-  },
-];
 
 const LIFESTYLE_PHOTOS = [
   'https://res.cloudinary.com/dhyjy3pnz/image/upload/v1771955281/world-weave-rugs/1771953807107-79263569-01fd-43fe-b5a2-e99904b82046_18.jpg',
@@ -77,12 +48,32 @@ function formatReviewDate(dateInput) {
   return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' });
 }
 
+function getSwatchStyle(color) {
+  const hex = (color?.hex || '').trim().toLowerCase();
+  const name = (color?.name || '').toLowerCase();
+  const isSuspiciousBlack = !hex || (hex === '#000000' && !name.includes('black'));
+  if (!isSuspiciousBlack) return { backgroundColor: color.hex };
+  if (name.includes('champagne') || (name.includes('gold') && (name.includes('grey') || name.includes('gray')))) {
+    return { background: 'linear-gradient(135deg, #C8B28E 50%, #A7A7A5 50%)' };
+  }
+  if (name.includes('gold')) return { backgroundColor: '#C8B28E' };
+  if (name.includes('grey') || name.includes('gray') || name.includes('silver')) return { backgroundColor: '#A7A7A5' };
+  if (name.includes('ivory') || name.includes('cream') || name.includes('white')) return { backgroundColor: '#EDE7DC' };
+  return { backgroundColor: '#A47E62' };
+}
+
+function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.length ? parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('') : 'WW';
+}
+
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const { cart, addToCart, removeItem } = useCart();
   const { formatPrice } = useCurrency();
 
   const [product, setProduct] = useState(null);
+  const [catalogProducts, setCatalogProducts] = useState(staticProducts);
   const [addons, setAddons] = useState(staticAddons);
   const [reviews, setReviews] = useState(() => loadLocalReviews(slug));
   const [loading, setLoading] = useState(true);
@@ -90,12 +81,17 @@ export default function ProductDetailPage() {
 
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const touchStartX = useRef(null);
+  const [openAccordion, setOpenAccordion] = useState(null);
   const [addedToCart, setAddedToCart] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
 
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [activeReviewIdx, setActiveReviewIdx] = useState(0);
+  const [isReviewPaused, setIsReviewPaused] = useState(false);
   const [reviewForm, setReviewForm] = useState({ name: '', headline: '', text: '', rating: 5 });
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState('');
@@ -107,10 +103,11 @@ export default function ProductDetailPage() {
       const localRevs = loadLocalReviews(slug);
       setReviews(localRevs);
 
-      const [prodData, addonData, reviewData] = await Promise.all([
+      const [prodData, addonData, reviewData, catalogData] = await Promise.all([
         api.getProductBySlug(slug),
         api.getAddons(),
         api.getReviews(),
+        api.getProducts(),
       ]);
 
       if (cancelled) return;
@@ -120,6 +117,7 @@ export default function ProductDetailPage() {
         const fallback = staticProducts.find((p) => p.slug === slug);
         setProduct(fallback || staticProducts[0]);
       }
+      if (catalogData?.length) setCatalogProducts(catalogData);
       if (addonData?.length) setAddons(addonData);
       if (reviewData?.length) {
         const mapped = reviewData.map((r) => ({
@@ -178,6 +176,7 @@ export default function ProductDetailPage() {
     const updatedLocal = [newReview, ...loadLocalReviews(slug)];
     saveLocalReviews(slug, updatedLocal);
     setReviews((prev) => [newReview, ...prev.filter((r) => r._id !== newReview._id)]);
+    setActiveReviewIdx(0);
     setReviewForm({ name: '', headline: '', text: '', rating: 5 });
     setReviewSubmitting(false);
     setShowReviewForm(false);
@@ -189,8 +188,34 @@ export default function ProductDetailPage() {
       : null;
 
   useEffect(() => {
+    if (isReviewPaused || reviews.length <= 1) return;
+    const id = setInterval(() => {
+      setActiveReviewIdx((prev) => (prev + 1) % reviews.length);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [isReviewPaused, reviews.length]);
+
+  const safeReviewIdx = reviews.length > 0 ? activeReviewIdx % reviews.length : 0;
+  const activeReview = reviews.length > 0 ? reviews[safeReviewIdx] : null;
+
+  useEffect(() => {
+    if (!showReviewForm) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setShowReviewForm(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showReviewForm]);
+
+  useEffect(() => {
     setSelectedVariantIdx(0);
     setSelectedSizeIdx(0);
+    setActiveImageIdx(0);
     setAddedToCart(false);
   }, [product?._id]);
 
@@ -228,6 +253,7 @@ export default function ProductDetailPage() {
   const handleVariantChange = (idx) => {
     setSelectedVariantIdx(idx);
     setSelectedSizeIdx(0);
+    setActiveImageIdx(0);
   };
 
   const handleAddToCart = async () => {
@@ -252,10 +278,10 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FDFCFA] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F1EEEA] font-sans flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="size-9 border-2 border-[#e5dfd4] border-t-[#2C1814] rounded-full animate-spin" />
-          <p className="text-sm text-[#6b655c]">Loading rug details...</p>
+          <div className="size-9 border-2 border-black/[0.11] border-t-[#111318] rounded-full animate-spin" />
+          <p className="text-sm text-[#5F646F]">Loading rug details...</p>
         </div>
       </div>
     );
@@ -263,10 +289,10 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-[#FDFCFA] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F1EEEA] font-sans flex items-center justify-center">
         <div className="text-center">
-          <h2 className="font-serif text-2xl text-[#1c1917] mb-2">Product Not Found</h2>
-          <Link to="/shop" className="text-sm text-[#2C1814] underline underline-offset-4">
+          <h2 className="font-['Abril_Fatface',serif] font-normal text-2xl text-[#111318] mb-2">Product Not Found</h2>
+          <Link to="/shop" className="text-sm text-[#111318] underline underline-offset-4">
             Back to Shop
           </Link>
         </div>
@@ -301,17 +327,35 @@ export default function ProductDetailPage() {
         '15-day returns for unused items in original packaging.',
       ];
 
+  const safeImgIdx = currentImages.length > 0 ? activeImageIdx % currentImages.length : 0;
+  const activeImg = currentImages[safeImgIdx] || '';
+  const discountPct =
+    product.originalPrice && product.originalPrice > currentPrice
+      ? product.discountPercent > 0
+        ? product.discountPercent
+        : Math.round(((product.originalPrice - currentPrice) / product.originalPrice) * 100)
+      : 0;
+  const wishlistEntry = cart.items?.find((item) => item.productId === product._id);
+  const inWishlist = Boolean(wishlistEntry) || isFavorited || addedToCart;
+
+  const relatedProducts = (() => {
+    const others = catalogProducts.filter((p) => p._id !== product._id && p.slug !== product.slug);
+    const sameCat = others.filter((p) => p.category && p.category === product.category);
+    const rest = others.filter((p) => !(p.category && p.category === product.category));
+    return [...sameCat, ...rest].slice(0, 4);
+  })();
+
   return (
-    <div className="bg-[#FDFCFA] text-[#1c1917] min-h-screen">
+    <div className="bg-[#F1EEEA] text-[#5F646F] font-sans min-h-screen">
       {/* Main Product Section */}
-      <section className="max-w-[1540px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16">
-        {/* Breadcrumbs */}
-        <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium text-[#4a453e] mb-5 sm:mb-6">
-          <Link to="/" className="hover:text-[#1c1917] transition-colors">
+      <section className="w-full px-4 lg:px-6 xl:px-8 pt-24 sm:pt-28 pb-16">
+        {/* Discreet Top-Left Breadcrumbs */}
+        <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs lg:text-[13px] text-[#5F646F]/80 mb-6 sm:mb-8">
+          <Link to="/" className="hover:text-[#111318] transition-colors">
             Home
           </Link>
           <span>/</span>
-          <Link to="/shop" className="hover:text-[#1c1917] transition-colors">
+          <Link to="/shop" className="hover:text-[#111318] transition-colors">
             Shop
           </Link>
           {product.category && (
@@ -319,445 +363,578 @@ export default function ProductDetailPage() {
               <span>/</span>
               <Link
                 to={`/shop?category=${encodeURIComponent(product.category)}`}
-                className="hover:text-[#1c1917] transition-colors"
+                className="hover:text-[#111318] transition-colors"
               >
                 {product.category}
               </Link>
             </>
           )}
           <span>/</span>
-          <span className="text-[#1c1917] font-semibold">{product.name}</span>
+          <span className="text-[#111318]">{product.name}</span>
         </nav>
 
-        {/* Two-Column Editorial Grid: Photos Left + Sticky Details Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start">
-          {/* Left: Horizontal swipe gallery on mobile, 2-col stacked grid on sm+ */}
-          <div className="lg:col-span-7 flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:overflow-visible">
-            {currentImages.map((img, idx) => (
-              <button
-                key={`${img}-${idx}`}
-                type="button"
-                onClick={() => setLightboxImg(img)}
-                className="group relative aspect-[4/5] w-[84vw] sm:w-full shrink-0 snap-center overflow-hidden bg-[#f2eee7] text-left cursor-zoom-in"
-              >
-                <img
-                  src={img}
-                  alt={`${product.name} view ${idx + 1}`}
-                  className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-                {idx === 0 && (product.isNewArrival || product.isBestseller) && (
-                  <span className="absolute bottom-3 left-3 bg-[#FAF6EF]/95 text-[#1c1917] text-xs font-semibold tracking-wide px-3 py-1.5 rounded-sm shadow-sm">
-                    {product.isNewArrival ? 'New Arrival' : 'Bestseller'}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          {/* Right: Sticky Product Purchase & Info Panel */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
-            {/* Title + Favorite Heart */}
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="font-serif text-2xl sm:text-3xl xl:text-4xl font-medium text-[#1c1917] leading-tight">
-                {product.name}
-              </h1>
-              {(() => {
-                const wishlistEntry = cart.items?.find((item) => item.productId === product._id);
-                const inWishlist = Boolean(wishlistEntry) || isFavorited;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (wishlistEntry) {
-                        removeItem(wishlistEntry._id);
-                        setIsFavorited(false);
-                        setAddedToCart(false);
-                      } else {
-                        setIsFavorited(true);
-                        handleAddToCart();
-                      }
-                    }}
-                    aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
-                    aria-pressed={inWishlist}
-                    className="p-1.5 text-[#1c1917] hover:scale-110 transition-transform shrink-0 mt-0.5"
-                  >
-                    <Heart
-                      className={`size-6 ${inWishlist ? 'fill-[#8B3A2B] text-[#8B3A2B]' : 'stroke-[1.75]'}`}
-                    />
-                  </button>
-                );
-              })()}
-            </div>
-
-            {/* Price + Reviews */}
-            <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-baseline gap-2 sm:gap-2.5 flex-wrap">
-                  <span className="text-xl sm:text-2xl font-semibold text-[#1c1917]">
-                    {formatPrice(currentPrice)}
-                  </span>
-                  {product.originalPrice && product.originalPrice > currentPrice && (
-                    <>
-                      <span className="text-base text-[#78716c] line-through">
-                        {formatPrice(product.originalPrice)}
-                      </span>
-                      <span className="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 bg-[#8B3A2B]/10 text-[#8B3A2B]">
-                        {product.discountPercent > 0
-                          ? product.discountPercent
-                          : Math.round(((product.originalPrice - currentPrice) / product.originalPrice) * 100)}% OFF
-                      </span>
-                    </>
-                  )}
-                </div>
-                <p className="text-sm font-medium text-[#8B3A2B] mt-1">
-                  Handcrafted in {product.origin || 'India'} · Free Global Shipping
-                </p>
-              </div>
-
-              <a
-                href="#reviews"
-                className="flex items-center gap-1.5 text-sm font-medium text-[#1c1917] hover:opacity-75 transition-opacity shrink-0"
-              >
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className={`size-4 ${
-                        averageRating && s <= Math.round(Number(averageRating))
-                          ? 'fill-[#1c1917] text-[#1c1917]'
-                          : 'text-[#d4cec4]'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="underline underline-offset-2">
-                  {reviews.length === 0
-                    ? 'Write a Review'
-                    : `${reviews.length} ${reviews.length === 1 ? 'Review' : 'Reviews'}`}
-                </span>
-              </a>
-            </div>
-
-            {/* Short Description */}
-            <p className="text-base text-[#2d2926] leading-relaxed">{product.shortDescription}</p>
-
-            {/* Color Swatches */}
-            {product.variants?.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-[#3f3a34] mb-2.5">
-                  Color: <span className="text-[#1c1917] font-semibold">{variant?.color?.name}</span>
-                </p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {product.variants.map((v, idx) => {
-                    const active = idx === selectedVariantIdx;
-                    return (
-                      <button
-                        key={v.color?.name || idx}
-                        type="button"
-                        onClick={() => handleVariantChange(idx)}
-                        title={v.color?.name}
-                        aria-label={`Select color ${v.color?.name}`}
-                        className={`size-9 rounded-full transition-all ${
-                          active
-                            ? 'ring-2 ring-[#1c1917] ring-offset-2 ring-offset-[#FDFCFA]'
-                            : 'ring-1 ring-black/20 hover:ring-black/50'
-                        }`}
-                        style={{ backgroundColor: v.color?.hex || '#C5A55A' }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Size Selector */}
-            {variant?.sizes?.length > 0 && (
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm mb-2.5">
-                  <span className="font-medium text-[#3f3a34]">
-                    Size: <span className="text-[#1c1917] font-semibold">{size?.label}</span>
-                  </span>
-                  <div className="flex items-center gap-2 text-xs sm:text-sm text-[#4a453e] font-medium">
+        {/* Three-Zone Desktop Layout: Left Thumbnail Rail + Center Main Image + Right Sticky Info */}
+        <div className="flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-0">
+          {/* Gallery Zones: Vertical Thumbnail Rail (left on lg, horizontal below on mobile) + Center Main Image */}
+          <div
+            className="flex flex-col-reverse lg:flex-row gap-3 flex-1 min-w-0 outline-none"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (currentImages.length <= 1) return;
+              if (e.key === 'ArrowRight') {
+                setActiveImageIdx((prev) => (prev + 1) % currentImages.length);
+              } else if (e.key === 'ArrowLeft') {
+                setActiveImageIdx((prev) => (prev - 1 + currentImages.length) % currentImages.length);
+              }
+            }}
+          >
+            {currentImages.length > 1 && (
+              <div className="flex flex-row lg:flex-col gap-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 lg:w-[80px] xl:w-[96px] shrink-0">
+                {currentImages.map((img, idx) => {
+                  const active = idx === safeImgIdx;
+                  return (
                     <button
+                      key={`${img}-${idx}`}
                       type="button"
-                      onClick={() => setShowSizeGuide((s) => !s)}
-                      className="underline underline-offset-2 hover:text-[#1c1917]"
+                      onClick={() => setActiveImageIdx(idx)}
+                      aria-label={`View image ${idx + 1}`}
+                      aria-pressed={active}
+                      className={`aspect-square w-16 sm:w-20 lg:w-full shrink-0 bg-[#ECE8E2] overflow-hidden rounded-none cursor-pointer transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62] ${
+                        active
+                          ? 'border border-[#111318]'
+                          : 'border border-[#111318]/10 opacity-65 hover:opacity-100'
+                      }`}
                     >
-                      Rug Size Guide
+                      <img
+                        src={img}
+                        alt={`${product.name} thumbnail ${idx + 1}`}
+                        className="w-full h-full object-contain p-1.5 mix-blend-multiply rounded-none"
+                      />
                     </button>
-                    <span className="opacity-40">|</span>
-                    <a
-                      href="#care-section"
-                      className="underline underline-offset-2 hover:text-[#1c1917]"
-                    >
-                      Care Guide
-                    </a>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {variant.sizes.map((s, idx) => {
-                    const active = idx === selectedSizeIdx;
-                    return (
-                      <button
-                        key={s.label || idx}
-                        type="button"
-                        onClick={() => setSelectedSizeIdx(idx)}
-                        className={`h-11 sm:h-12 px-2 text-xs sm:text-sm font-semibold rounded-[3px] border transition-colors ${
-                          active
-                            ? 'bg-[#2C1814] text-white border-[#2C1814]'
-                            : 'bg-white text-[#1c1917] border-[#d6d0c7] hover:border-[#1c1917]'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {showSizeGuide && (
-                  <div className="mt-3 p-4 bg-[#F7F4EF] text-sm text-[#3f3a34] space-y-1.5 rounded-sm border border-[#eae4da] leading-relaxed">
-                    <p className="font-semibold text-[#1c1917]">Quick Rug Sizing Guide</p>
-                    <p>4×6 ft — Entryways, reading nooks, or beside a bed.</p>
-                    <p>5×8 ft — Compact living rooms &amp; coffee table zones.</p>
-                    <p>8×10 ft / 9×12 ft — Full living rooms &amp; 6–8 seater dining tables.</p>
-                  </div>
-                )}
+                  );
+                })}
               </div>
             )}
 
-            {/* Estimated Delivery Bar */}
-            <div className="flex items-center gap-3 bg-[#F7F4EF] px-4 py-3.5 text-sm text-[#2d2926] rounded-sm">
-              <Calendar className="size-4 text-[#2C1814] shrink-0" />
-              <span>
-                Estimated delivery:{' '}
-                <strong className="font-semibold text-[#1c1917]">
-                  {product.deliveryTimeline || '5–7 business days'}
-                </strong>
-                {size?.readyToShip ? ' · Ready to ship' : ' · Made to order'}
-              </span>
-            </div>
+            <div
+              className="relative group flex-1 min-w-0 aspect-[4/5] lg:aspect-square max-h-[82vh] w-full bg-[#ECE8E2] overflow-hidden rounded-none shadow-none flex items-center justify-center"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null || currentImages.length <= 1) return;
+                const delta = e.changedTouches[0].clientX - touchStartX.current;
+                touchStartX.current = null;
+                if (Math.abs(delta) < 40) return;
+                setActiveImageIdx((prev) =>
+                  delta < 0
+                    ? (prev + 1) % currentImages.length
+                    : (prev - 1 + currentImages.length) % currentImages.length
+                );
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxImg(activeImg)}
+                aria-label="Zoom image"
+                className="w-full h-full flex items-center justify-center cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+              >
+                <img
+                  src={activeImg}
+                  alt={`${product.name} view ${safeImgIdx + 1}`}
+                  className="w-full h-full object-contain p-4 lg:p-8 mix-blend-multiply rounded-none"
+                />
+              </button>
 
-            {/* Primary CTA + WhatsApp */}
-            <div className="space-y-3">
-              {(() => {
-                const inWishlist = addedToCart || cart.items?.some((item) => item.productId === product._id);
-                return (
+              {currentImages.length > 1 && (
+                <>
                   <button
                     type="button"
-                    onClick={handleAddToCart}
-                    className={`w-full h-[52px] text-white text-base font-semibold tracking-wide rounded-[3px] transition-colors flex items-center justify-center gap-2 ${
-                      inWishlist
-                        ? 'bg-[#0A2E18] hover:bg-[#124224]'
-                        : 'bg-[#2C1814] hover:bg-[#3f231d]'
-                    }`}
+                    aria-label="Previous image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIdx((prev) => (prev - 1 + currentImages.length) % currentImages.length);
+                    }}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-[#F1EEEA]/85 hover:bg-[#111318] hover:text-[#F1EEEA] text-[#111318] border border-[#111318]/15 rounded-none shadow-none opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
                   >
-                    {inWishlist ? (
-                      <>
-                        <CheckCircle2 className="size-5" />
-                        Added to Wishlist
-                      </>
-                    ) : (
-                      `Add to Wishlist – ${formatPrice(currentPrice)}`
-                    )}
+                    <ChevronLeft className="size-4" strokeWidth={1.5} />
                   </button>
-                );
-              })()}
-
-              <a
-                href={getProductWhatsAppLink()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full h-12 border border-[#c8c0b4] hover:border-[#1c1917] bg-transparent text-[#1c1917] text-sm font-semibold tracking-wide rounded-[3px] transition-colors flex items-center justify-center gap-2"
-              >
-                <MessageCircle className="size-4 text-[#25D366]" />
-                Inquire or Customize on WhatsApp
-              </a>
-            </div>
-
-            {/* 3 Trust Badges */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-2 pb-1">
-              {[
-                { icon: Truck, label: 'Free\nShipping' },
-                { icon: Sparkles, label: 'Hand-\nKnotted' },
-                { icon: Leaf, label: 'Eco &\nFair Trade' },
-              ].map(({ icon: Icon, label }) => (
-                <div key={label} className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-2.5">
-                  <div className="size-9 sm:size-10 rounded-full bg-[#F4F1EC] flex items-center justify-center shrink-0">
-                    <Icon className="size-4 text-[#2d2926]" strokeWidth={1.75} />
-                  </div>
-                  <span className="text-[11px] sm:text-sm font-medium leading-snug text-[#2d2926] whitespace-pre-line">
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Editorial Accordions */}
-            <div className="border-t border-[#e8e3db] divide-y divide-[#e8e3db]">
-              
-
-              {/* Details (Open by Default) */}
-              <details className="group py-4" open>
-                <summary className="flex items-center justify-between cursor-pointer list-none text-base font-semibold text-[#1c1917] [&::-webkit-details-marker]:hidden">
-                  <span>Details</span>
-                  <ChevronDown className="size-4 text-[#4a453e] transition-transform duration-200 group-open:rotate-180" />
-                </summary>
-                <div className="mt-4 space-y-3.5">
-                  <div className="flex flex-wrap gap-2">
-                    {['Free Shipping & Easy Returns', product.weaveType || 'Hand-Knotted', 'Ethically Crafted'].map(
-                      (tag) => (
-                        <span
-                          key={tag}
-                          className="text-xs font-medium text-[#2d2926] bg-[#F4F1EC] px-3 py-1.5 rounded-sm"
-                        >
-                          {tag}
-                        </span>
-                      ),
-                    )}
-                  </div>
-                  {product.details?.aboutDesign && (
-                    <p className="text-sm sm:text-[15px] text-[#3f3a34] leading-relaxed">
-                      {product.details.aboutDesign}
-                    </p>
-                  )}
-                  <ul className="list-disc pl-5 space-y-2 text-sm sm:text-[15px] text-[#3f3a34] leading-relaxed">
-                    {detailLines.map((line, i) => (
-                      <li key={i}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              </details>
-
-              {/* Reviews link */}
-              <a
-                href="#reviews"
-                className="flex items-center justify-between py-4 text-base font-semibold text-[#1c1917] hover:opacity-75 transition-opacity"
-              >
-                <span>Reviews ({reviews.length})</span>
-                <ChevronDown className="size-4 text-[#4a453e]" />
-              </a>
-
-              {/* How to Clean & Care */}
-              <details id="care-section" className="group py-4">
-                <summary className="flex items-center justify-between cursor-pointer list-none text-base font-semibold text-[#1c1917] [&::-webkit-details-marker]:hidden">
-                  <span>How to Clean &amp; Care</span>
-                  <ChevronDown className="size-4 text-[#4a453e] transition-transform duration-200 group-open:rotate-180" />
-                </summary>
-                <ul className="mt-3.5 list-disc pl-5 space-y-2 text-sm sm:text-[15px] text-[#3f3a34] leading-relaxed">
-                  {careLines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              </details>
-
-              {/* Shipping & Returns */}
-              <details className="group py-4">
-                <summary className="flex items-center justify-between cursor-pointer list-none text-base font-semibold text-[#1c1917] [&::-webkit-details-marker]:hidden">
-                  <span>Shipping &amp; Returns</span>
-                  <ChevronDown className="size-4 text-[#4a453e] transition-transform duration-200 group-open:rotate-180" />
-                </summary>
-                <ul className="mt-3.5 list-disc pl-5 space-y-2 text-sm sm:text-[15px] text-[#3f3a34] leading-relaxed">
-                  {shippingLines.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              </details>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveImageIdx((prev) => (prev + 1) % currentImages.length);
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-[#F1EEEA]/85 hover:bg-[#111318] hover:text-[#F1EEEA] text-[#111318] border border-[#111318]/15 rounded-none shadow-none opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+                  >
+                    <ChevronRight className="size-4" strokeWidth={1.5} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Section 3: Truly Handcrafted — Infinite Marquee */}
-      <section id="lifestyle-gallery" className="py-16 sm:py-24 bg-[#F7F5F2] border-t border-[#ebe6df] overflow-hidden">
-        <div className="px-5 sm:px-10 lg:px-14 mb-10 sm:mb-12 text-center">
-          <h2 className="text-3xl sm:text-[40px] font-normal tracking-[-0.02em] leading-[1.18] text-[#1c1917]">
-            Real Rugs. Real Character.
-            <br />
-            Truly Handcrafted.
-          </h2>
-          <p className="mt-4 text-sm sm:text-[15px] text-[#4a453e] max-w-xl mx-auto leading-relaxed">
-            With hundreds of 5-star reviews, our hand-knotted rugs have earned their spot in timeless homes.
-          </p>
-        </div>
-
-        <InfiniteSlider gap={24} duration={38} durationOnHover={95} className="w-full">
-          {FEATURE_CARDS.map((card) => (
-            <div
-              key={card.title}
-              className="w-[270px] sm:w-[310px] lg:w-[340px] shrink-0 self-start"
+          {/* Right Info Column: Spacious & Sticky on Scroll */}
+          <div className="w-full lg:w-[38%] xl:w-[40%] shrink-0 lg:pl-12 xl:pl-16 lg:pr-6 lg:sticky lg:top-24 self-start space-y-6">
+            {/* 1. Rating Row */}
+            <a
+              href="#reviews"
+              className="inline-flex items-center gap-2 text-xs lg:text-[13px] text-[#5F646F] hover:text-[#111318] transition-colors"
             >
-              <div className="aspect-[10/11] w-full overflow-hidden bg-[#eae5dd]">
-                <img
-                  src={card.img}
-                  alt={card.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
-                />
-              </div>
-              <h3 className="mt-4 text-[15px] font-medium text-[#1c1917]">{card.title}</h3>
-              <p className="mt-1.5 text-[13.5px] text-[#524c44] leading-relaxed">{card.desc}</p>
-            </div>
-          ))}
-        </InfiniteSlider>
-      </section>
-
-      {/* Section 5: Dynamic Reviews & Feedback Form */}
-      <section id="reviews" className="py-16 sm:py-24 bg-[#FAF8F5] border-t border-[#efeae2]">
-        <div className="max-w-[1160px] mx-auto px-4 sm:px-8">
-          {/* Rating Summary Header */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-0 pb-12 border-b border-[#e5dfd4] items-center">
-            <div className="flex flex-col items-center justify-center text-center md:border-r md:border-[#e5dfd4] md:pr-10">
-              <div className="flex items-center gap-1 mb-2.5">
+              <div className="flex items-center gap-0.5">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <Star
                     key={s}
-                    className={`size-5 ${
+                    className={`size-3.5 ${
                       averageRating && s <= Math.round(Number(averageRating))
-                        ? 'fill-[#2C1814] text-[#2C1814]'
-                        : 'text-[#d4cec4]'
+                        ? 'fill-[#A47E62] text-[#A47E62]'
+                        : 'text-[#5F646F]/25'
                     }`}
                   />
                 ))}
               </div>
-              <p className="font-serif text-3xl sm:text-4xl font-medium text-[#1c1917]">
-                {averageRating ? `${averageRating} Rating` : 'No Ratings Yet'}
-              </p>
-              <p className="text-sm font-medium text-[#524c44] mt-1.5">
-                {reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}
-              </p>
-            </div>
+              <span>
+                {reviews.length === 0
+                  ? 'Write a review'
+                  : `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`}
+              </span>
+            </a>
 
-            <div className="text-center md:text-left md:pl-12">
-              <h3 className="text-lg font-semibold text-[#1c1917]">Share your feedback</h3>
-              <p className="mt-2 text-base text-[#2d2926] leading-relaxed">
-                {reviews.length > 0
-                  ? `Read what customers are saying about the ${product.name}, or share your own experience below.`
-                  : `Be the first to review the ${product.name} and help other homeowners choose with confidence.`}
-              </p>
+            {/* 2. Product Title & Wishlist Icon */}
+            <div className="flex items-start justify-between gap-4 -mt-3">
+              <h1 className="font-['Abril_Fatface',serif] font-normal text-3xl lg:text-[40px] text-[#111318] leading-tight">
+                {product.name}
+              </h1>
               <button
                 type="button"
-                onClick={() => setShowReviewForm((open) => !open)}
-                className="mt-5 inline-flex items-center justify-center h-11 px-6 bg-[#2C1814] hover:bg-[#3f231d] text-white text-sm font-semibold tracking-wide rounded-[3px] transition-colors"
+                onClick={() => {
+                  if (wishlistEntry) {
+                    removeItem(wishlistEntry._id);
+                    setIsFavorited(false);
+                    setAddedToCart(false);
+                  } else {
+                    setIsFavorited(true);
+                    handleAddToCart();
+                  }
+                }}
+                aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                aria-pressed={inWishlist}
+                className="p-1 text-[#111318] hover:text-[#A47E62] transition-colors shrink-0 mt-1 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
               >
-                {showReviewForm ? 'Close Form' : 'Write a Review'}
+                <Heart
+                  className={`size-5 ${inWishlist ? 'fill-[#A47E62] text-[#A47E62]' : 'stroke-[1.5]'}`}
+                />
               </button>
             </div>
-          </div>
 
-          {/* Interactive Feedback Form */}
-          {showReviewForm && (
-            <form
-              onSubmit={handleReviewSubmit}
-              className="my-8 p-6 sm:p-8 bg-white border border-[#e5dfd4] rounded-sm space-y-5"
+            {/* 3. Compact Price & Spec Line */}
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-sm lg:text-[15px] text-[#5F646F] -mt-3">
+              <span className="text-lg lg:text-xl font-semibold text-[#111318]">
+                {formatPrice(currentPrice)}
+              </span>
+              {discountPct > 0 && (
+                <>
+                  <span className="text-[#5F646F]/65 line-through">
+                    {formatPrice(product.originalPrice)}
+                  </span>
+                  <span className="text-[#A47E62] font-medium">{discountPct}% off</span>
+                </>
+              )}
+              {size?.label && <span>· {size.label}</span>}
+              <span>· Handcrafted in {product.origin || 'India'}</span>
+            </div>
+
+            {/* 4. Concise Description */}
+            <p className="text-[15px] lg:text-base leading-relaxed text-[#4A4641] max-w-[46ch]">
+              {product.shortDescription}
+            </p>
+
+            {/* 5. Compact Color & Size Selectors */}
+            <div className="space-y-5 pt-1">
+              {product.variants?.length > 0 && (
+                <div>
+                  <p className="text-[13px] lg:text-sm text-[#5F646F] mb-2">
+                    Color: <span className="text-[#111318] font-medium">{variant?.color?.name}</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {product.variants.map((v, idx) => {
+                      const active = idx === selectedVariantIdx;
+                      return (
+                        <button
+                          key={v.color?.name || idx}
+                          type="button"
+                          onClick={() => handleVariantChange(idx)}
+                          title={v.color?.name}
+                          aria-label={`Select color ${v.color?.name}`}
+                          className={`size-8 rounded-none transition-colors ${
+                            active
+                              ? 'ring-2 ring-[#111318] ring-offset-2 ring-offset-[#F1EEEA]'
+                              : 'ring-1 ring-black/20 hover:ring-black/50'
+                          }`}
+                          style={getSwatchStyle(v.color)}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {variant?.sizes?.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[13px] lg:text-sm mb-2">
+                    <span className="text-[#5F646F]">
+                      Size: <span className="text-[#111318] font-medium">{size?.label}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeGuide((s) => !s)}
+                      className="text-[#5F646F] underline underline-offset-2 hover:text-[#111318]"
+                    >
+                      Rug Size Guide
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2">
+                    {variant.sizes.map((s, idx) => {
+                      const active = idx === selectedSizeIdx;
+                      return (
+                        <button
+                          key={s.label || idx}
+                          type="button"
+                          onClick={() => setSelectedSizeIdx(idx)}
+                          className={`h-11 px-2 text-[13px] lg:text-sm font-medium rounded-none shadow-none border transition-colors ${
+                            active
+                              ? 'bg-[#111318] text-[#F1EEEA] border-[#111318]'
+                              : 'bg-transparent text-[#111318] border-[#111318]/20 hover:border-[#111318]'
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {showSizeGuide && (
+                    <div className="mt-3 p-4 bg-[#E9E4DD] text-xs text-[#5F646F] space-y-1 rounded-none shadow-none border border-[#111318]/15 leading-relaxed">
+                      <p className="font-medium text-[#111318]">Quick Rug Sizing Guide</p>
+                      <p>4×6 ft — Entryways, reading nooks, or beside a bed.</p>
+                      <p>5×8 ft — Compact living rooms &amp; coffee table zones.</p>
+                      <p>8×10 ft / 9×12 ft — Full living rooms &amp; 6–8 seater dining tables.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 6. Hairline + Accordion Rows */}
+            <div className="border-t border-b border-[#111318]/15 divide-y divide-[#111318]/15">
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openAccordion === 'details'}
+                  onClick={() => setOpenAccordion((prev) => (prev === 'details' ? null : 'details'))}
+                  className="w-full py-4 flex items-center justify-between text-left text-[15px] lg:text-base font-medium text-[#111318] hover:text-[#A47E62] transition-colors"
+                >
+                  <span>Details &amp; Craftsmanship</span>
+                  {openAccordion === 'details' ? (
+                    <Minus className="size-4 text-[#111318] shrink-0" strokeWidth={1.5} />
+                  ) : (
+                    <Plus className="size-4 text-[#111318] shrink-0" strokeWidth={1.5} />
+                  )}
+                </button>
+                {openAccordion === 'details' && (
+                  <div className="pb-5 space-y-3 text-sm text-[#4A4641] leading-relaxed">
+                    {product.details?.aboutDesign && <p>{product.details.aboutDesign}</p>}
+                    <ul className="list-disc pl-5 space-y-1.5">
+                      {detailLines.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={openAccordion === 'care'}
+                  onClick={() => setOpenAccordion((prev) => (prev === 'care' ? null : 'care'))}
+                  className="w-full py-4 flex items-center justify-between text-left text-[15px] lg:text-base font-medium text-[#111318] hover:text-[#A47E62] transition-colors"
+                >
+                  <span>Sizing &amp; Care Guide</span>
+                  {openAccordion === 'care' ? (
+                    <Minus className="size-4 text-[#111318] shrink-0" strokeWidth={1.5} />
+                  ) : (
+                    <Plus className="size-4 text-[#111318] shrink-0" strokeWidth={1.5} />
+                  )}
+                </button>
+                {openAccordion === 'care' && (
+                  <div id="care-section" className="pb-5 space-y-3 text-sm text-[#4A4641] leading-relaxed">
+                    <ul className="list-disc pl-5 space-y-1.5">
+                      {careLines.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                    <ul className="list-disc pl-5 space-y-1.5 pt-2 border-t border-[#111318]/10">
+                      {shippingLines.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* 7. Stacked CTAs & Trust Lines */}
+            <div className="space-y-4">
+              <div>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="w-full h-12 lg:h-[52px] bg-[#111318] hover:bg-[#111318]/90 text-[#F1EEEA] text-[13px] lg:text-sm uppercase tracking-[0.12em] font-medium rounded-none shadow-none transition-colors flex items-center justify-center gap-2"
+                >
+                  {inWishlist ? (
+                    <>
+                      <CheckCircle2 className="size-4" />
+                      ADDED TO WISHLIST
+                    </>
+                  ) : (
+                    `ADD TO WISHLIST — ${formatPrice(currentPrice)}`
+                  )}
+                </button>
+
+                <a
+                  href={getProductWhatsAppLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 w-full h-12 lg:h-[52px] inline-flex items-center justify-center gap-2 border border-[#111318] text-[#111318] bg-transparent hover:bg-[#111318] hover:text-[#F1EEEA] text-[13px] lg:text-sm uppercase tracking-[0.12em] font-medium rounded-none shadow-none transition-colors"
+                >
+                  <MessageCircle className="size-4" strokeWidth={1.75} />
+                  Inquire or Customize on WhatsApp
+                </a>
+              </div>
+
+              {/* 8. Two Checkmark Trust Lines */}
+              <div className="space-y-2 text-[13px] lg:text-sm text-[#4A4641]">
+                <p className="flex items-start gap-2">
+                  <Check className="size-4 text-[#111318] shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <span>
+                    Estimated delivery: {product.deliveryTimeline || '5–7 business days'} ·{' '}
+                    {size?.readyToShip ? 'Ready to ship' : 'Made to order'}
+                  </span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <Check className="size-4 text-[#111318] shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <span>
+                    Free Global Shipping · {product.weaveType || 'Hand-knotted'} &amp; ethically crafted
+                  </span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: Client Voices — Editorial Quote Carousel */}
+      <section
+        id="reviews"
+        className="py-24 sm:py-32 lg:py-36 bg-[#F1EEEA] border-t border-black/[0.11]"
+        onMouseEnter={() => setIsReviewPaused(true)}
+        onMouseLeave={() => setIsReviewPaused(false)}
+      >
+        <div className="max-w-[920px] mx-auto px-5 sm:px-8 text-center">
+          <p className="text-[11px] tracking-[0.22em] uppercase text-[#A47E62] mb-2">
+            CLIENT VOICES
+          </p>
+
+          {reviews.length > 0 && averageRating && (
+            <p className="text-xs text-[#6B6660] mb-4">
+              {averageRating} Rating · {reviews.length} {reviews.length === 1 ? 'Review' : 'Reviews'}
+            </p>
+          )}
+
+          {activeReview ? (
+            <>
+              <div
+                className="flex items-center justify-center gap-1 mb-7"
+                aria-label={`Rated ${activeReview.rating || 5} out of 5`}
+              >
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    className={`w-3.5 h-3.5 ${
+                      s <= (Number(activeReview.rating) || 5)
+                        ? 'fill-[#A47E62] text-[#A47E62]'
+                        : 'text-[#5F646F]/25'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <blockquote className="font-sans text-2xl sm:text-3xl lg:text-4xl font-normal leading-snug text-[#111318] max-w-[780px] mx-auto">
+                “{activeReview.text}”
+              </blockquote>
+
+              <div className="mt-10 inline-flex items-center gap-3.5 text-left">
+                <div
+                  className="w-10 h-10 bg-[#111318] text-[#F1EEEA] flex items-center justify-center text-xs font-medium rounded-none shrink-0"
+                  aria-hidden="true"
+                >
+                  {getInitials(activeReview.name)}
+                </div>
+                <div>
+                  <p className="font-sans text-sm font-semibold text-[#111318] leading-tight">
+                    {activeReview.name}
+                  </p>
+                  <p className="text-xs text-[#6B6660] leading-tight mt-0.5">
+                    {activeReview.headline || 'Customer'}
+                  </p>
+                </div>
+              </div>
+
+              {reviews.length > 1 && (
+                <div className="mt-12 flex items-center justify-center gap-2">
+                  {reviews.map((rev, idx) => (
+                    <button
+                      key={rev._id || idx}
+                      type="button"
+                      onClick={() => setActiveReviewIdx(idx)}
+                      aria-label={`Show review ${idx + 1}`}
+                      aria-pressed={idx === safeReviewIdx}
+                      className="py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+                    >
+                      <span
+                        className={
+                          idx === safeReviewIdx
+                            ? 'block w-8 h-[3px] bg-[#111318] rounded-none transition-all duration-200'
+                            : 'block w-2 h-[3px] bg-[#111318]/20 hover:bg-[#111318]/50 rounded-none transition-all duration-200'
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="py-6">
+              <p className="font-sans text-2xl sm:text-3xl font-normal text-[#111318]">
+                Be the first to share your thoughts
+              </p>
+              <p className="mt-2 text-sm text-[#6B6660]">
+                No customer reviews yet for {product.name}.
+              </p>
+            </div>
+          )}
+
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={() => setShowReviewForm(true)}
+              className="text-[11px] tracking-[0.2em] uppercase text-[#6B6660] underline underline-offset-4 hover:text-[#111318] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
             >
-              <h4 className="font-serif text-2xl font-medium text-[#1c1917]">
+              WRITE A REVIEW
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Complete Your Space — Related Rugs */}
+      {relatedProducts.length > 0 && (
+        <section className="w-full px-4 lg:px-6 xl:px-8 pt-12 pb-20 lg:pt-16 lg:pb-28 bg-[#F1EEEA] border-t border-black/[0.11]">
+          <h2 className="font-['Abril_Fatface',serif] font-normal text-3xl sm:text-4xl lg:text-[42px] leading-[1.15] text-[#111318] max-w-xl mb-10 lg:mb-12">
+            These rugs complete
+            <br />
+            your space.
+          </h2>
+
+          <div className="flex overflow-x-auto gap-3 snap-x snap-mandatory pb-2 lg:pb-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible">
+            {relatedProducts.map((item) => {
+              const img =
+                item.images?.[0] || item.variants?.[0]?.color?.images?.[0] || LIFESTYLE_PHOTOS[0];
+              const itemPrice = item.basePrice || item.variants?.[0]?.sizes?.[0]?.price || 0;
+              const itemDiscount =
+                item.originalPrice && item.originalPrice > itemPrice
+                  ? item.discountPercent > 0
+                    ? item.discountPercent
+                    : Math.round(((item.originalPrice - itemPrice) / item.originalPrice) * 100)
+                  : 0;
+              const badgeLabel = item.isNewArrival
+                ? 'New Arrival'
+                : itemDiscount > 0
+                  ? `${itemDiscount}% Off`
+                  : null;
+
+              return (
+                <Link
+                  key={item._id || item.slug}
+                  to={`/product/${item.slug}`}
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="group block w-[78vw] sm:w-[46vw] shrink-0 snap-start lg:w-auto lg:shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+                >
+                  <div className="aspect-[4/5] w-full bg-[#F7F5F2] overflow-hidden rounded-none shadow-none relative flex items-center justify-center">
+                    <img
+                      src={img}
+                      alt={item.name}
+                      loading="lazy"
+                      className="w-full h-full object-contain p-6 lg:p-8 mix-blend-multiply rounded-none"
+                    />
+                    {badgeLabel && (
+                      <span className="absolute top-3 left-3 bg-[#F1EEEA] text-[#111318] text-[11px] font-medium px-2.5 py-1 rounded-none shadow-none">
+                        {badgeLabel}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-sans text-sm lg:text-[15px] text-[#111318] mt-3 group-hover:text-[#A47E62] transition-colors">
+                    {item.name} — {formatPrice(itemPrice)}
+                  </p>
+                  {(item.inStock === false || item.category) && (
+                    <p className="text-xs lg:text-[13px] text-[#6B6660] mt-0.5">
+                      {item.inStock === false ? 'Out of stock' : item.category}
+                    </p>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Write a Review Modal */}
+      {showReviewForm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="product-review-modal-title"
+          onClick={() => setShowReviewForm(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111318]/60 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#F1EEEA] border border-[#111318]/15 p-8 lg:p-10 rounded-none shadow-none"
+          >
+            <button
+              type="button"
+              onClick={() => setShowReviewForm(false)}
+              aria-label="Close review modal"
+              className="absolute top-6 right-6 p-1 text-[#111318] hover:text-[#A47E62] transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
+            >
+              <X className="size-5" />
+            </button>
+
+            <form onSubmit={handleReviewSubmit} className="space-y-5">
+              <h4
+                id="product-review-modal-title"
+                className="font-['Abril_Fatface',serif] font-normal text-2xl sm:text-[28px] leading-tight text-[#111318] pr-8"
+              >
                 Write a Review for {product.name}
               </h4>
 
               {/* Star Rating Picker */}
               <div>
-                <span className="block text-sm font-semibold text-[#1c1917] mb-2">Your Rating</span>
+                <span className="block text-xs uppercase tracking-[0.14em] font-medium text-[#5F646F] mb-2">
+                  Your Rating
+                </span>
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -765,18 +942,18 @@ export default function ProductDetailPage() {
                       type="button"
                       onClick={() => setReviewForm((f) => ({ ...f, rating: star }))}
                       aria-label={`Rate ${star} out of 5`}
-                      className="p-0.5 transition-transform hover:scale-110"
+                      className="p-0.5 rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A47E62]"
                     >
                       <Star
                         className={`size-6 ${
                           star <= reviewForm.rating
-                            ? 'fill-[#2C1814] text-[#2C1814]'
-                            : 'text-[#d4cec4]'
+                            ? 'fill-[#A47E62] text-[#A47E62]'
+                            : 'text-[#5F646F]/25'
                         }`}
                       />
                     </button>
                   ))}
-                  <span className="ml-2 text-sm font-medium text-[#524c44]">
+                  <span className="ml-2 text-sm font-medium text-[#5F646F]">
                     {reviewForm.rating} / 5
                   </span>
                 </div>
@@ -784,7 +961,7 @@ export default function ProductDetailPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-[#1c1917] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.14em] font-medium text-[#5F646F] mb-1.5">
                     Your Name *
                   </label>
                   <input
@@ -793,11 +970,11 @@ export default function ProductDetailPage() {
                     value={reviewForm.name}
                     onChange={(e) => setReviewForm((f) => ({ ...f, name: e.target.value }))}
                     placeholder="e.g. Aarav Sharma"
-                    className="w-full h-11 px-3.5 text-sm text-[#1c1917] bg-[#FDFCFA] border border-[#d6d0c7] rounded-[3px] focus:outline-none focus:border-[#2C1814]"
+                    className="w-full h-11 px-3.5 text-sm text-[#111318] bg-[#FFFFFF] border border-[#111318]/20 rounded-none focus:outline-none focus:border-[#A47E62]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-[#1c1917] mb-1.5">
+                  <label className="block text-xs uppercase tracking-[0.14em] font-medium text-[#5F646F] mb-1.5">
                     Review Title
                   </label>
                   <input
@@ -805,13 +982,13 @@ export default function ProductDetailPage() {
                     value={reviewForm.headline}
                     onChange={(e) => setReviewForm((f) => ({ ...f, headline: e.target.value }))}
                     placeholder="e.g. Gorgeous texture & finish"
-                    className="w-full h-11 px-3.5 text-sm text-[#1c1917] bg-[#FDFCFA] border border-[#d6d0c7] rounded-[3px] focus:outline-none focus:border-[#2C1814]"
+                    className="w-full h-11 px-3.5 text-sm text-[#111318] bg-[#FFFFFF] border border-[#111318]/20 rounded-none focus:outline-none focus:border-[#A47E62]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#1c1917] mb-1.5">
+                <label className="block text-xs uppercase tracking-[0.14em] font-medium text-[#5F646F] mb-1.5">
                   Your Feedback *
                 </label>
                 <textarea
@@ -820,80 +997,32 @@ export default function ProductDetailPage() {
                   value={reviewForm.text}
                   onChange={(e) => setReviewForm((f) => ({ ...f, text: e.target.value }))}
                   placeholder="Share your thoughts on quality, color, comfort, or delivery..."
-                  className="w-full p-3.5 text-sm text-[#1c1917] bg-[#FDFCFA] border border-[#d6d0c7] rounded-[3px] focus:outline-none focus:border-[#2C1814]"
+                  className="w-full p-3.5 text-sm text-[#111318] bg-[#FFFFFF] border border-[#111318]/20 rounded-none focus:outline-none focus:border-[#A47E62] resize-none"
                 />
               </div>
 
-              {reviewError && <p className="text-sm font-medium text-red-700">{reviewError}</p>}
+              {reviewError && <p className="text-sm font-medium text-[#8B3A2B]">{reviewError}</p>}
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 pt-1">
                 <button
                   type="submit"
                   disabled={reviewSubmitting}
-                  className="h-11 px-7 bg-[#2C1814] hover:bg-[#3f231d] disabled:opacity-60 text-white text-sm font-semibold tracking-wide rounded-[3px] transition-colors"
+                  className="h-11 px-7 bg-[#111318] hover:bg-[#111318]/90 disabled:opacity-60 text-[#F1EEEA] text-xs uppercase tracking-[0.14em] font-medium rounded-none shadow-none transition-colors"
                 >
                   {reviewSubmitting ? 'Submitting...' : 'Submit Feedback'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowReviewForm(false)}
-                  className="h-11 px-5 border border-[#d6d0c7] hover:border-[#1c1917] text-sm font-medium text-[#1c1917] rounded-[3px] transition-colors"
+                  className="h-11 px-5 border border-[#111318] hover:bg-[#111318] hover:text-[#F1EEEA] text-xs uppercase tracking-[0.14em] font-medium text-[#111318] rounded-none shadow-none transition-colors"
                 >
                   Cancel
                 </button>
               </div>
             </form>
-          )}
-
-          {/* Dynamic Reviews List */}
-          {reviews.length === 0 ? (
-            <div className="py-16 text-center">
-              <p className="font-serif text-xl text-[#1c1917]">No customer reviews yet</p>
-              <p className="mt-2 text-sm text-[#524c44]">
-                Click &ldquo;Write a Review&rdquo; above to share the first feedback for this rug.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[#e8e3db]">
-              {reviews.map((rev) => (
-                <div
-                  key={rev._id}
-                  className="py-8 grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
-                >
-                  <div className="md:col-span-3">
-                    <p className="text-base font-semibold text-[#1c1917]">{rev.name}</p>
-                    <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#524c44]">
-                      <CheckCircle2 className="size-4 text-[#2C1814]" />
-                      Verified Customer
-                    </p>
-                  </div>
-
-                  <div className="md:col-span-7">
-                    <div className="flex items-center gap-0.5 mb-2">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          className={`size-4 ${
-                            s <= (rev.rating || 5)
-                              ? 'fill-[#2C1814] text-[#2C1814]'
-                              : 'text-[#d4cec4]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <h4 className="font-serif text-xl font-medium text-[#1c1917]">{rev.headline}</h4>
-                    <p className="mt-2 text-base text-[#3f3a34] leading-relaxed">{rev.text}</p>
-                  </div>
-
-                  <div className="md:col-span-2 md:text-right text-sm font-medium text-[#6b655c]">
-                    {rev.date}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          </div>
         </div>
-      </section>
+      )}
 
       {/* Simple Lightbox Preview */}
       {lightboxImg && (
@@ -901,13 +1030,13 @@ export default function ProductDetailPage() {
           role="dialog"
           aria-modal="true"
           onClick={() => setLightboxImg(null)}
-          className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-[#111318]/85 flex items-center justify-center p-4"
         >
           <button
             type="button"
             onClick={() => setLightboxImg(null)}
             aria-label="Close preview"
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 size-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 size-10 rounded-none bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
           >
             <X className="size-5" />
           </button>
@@ -915,7 +1044,7 @@ export default function ProductDetailPage() {
             src={lightboxImg}
             alt={product.name}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[90vw] object-contain"
+            className="max-h-[90vh] max-w-[90vw] object-contain rounded-none"
           />
         </div>
       )}
